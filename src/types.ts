@@ -69,6 +69,8 @@ export interface Presentation {
   /** Date du code actuel, et codes des conférences précédentes */
   codeAt?: number
   history?: { code: string; from: number; to: number }[]
+  /** Page coach : les conférences de ce coach (même lien), pour choisir laquelle préparer */
+  courses?: { id: string; title: string }[]
   /** Charte graphique des écrans Live (absent = thème habituel). Voir `.theme-<nom>` dans styles.css */
   theme?: string
 }

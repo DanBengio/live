@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { coachApi } from '../lib/coach'
 import { buildPptx, saveFile } from '../lib/pptx'
 import type { Presentation } from '../types'
@@ -17,8 +17,12 @@ export default function Coach() {
   const [error, setError] = useState('')
   const [downloadedCode, setDownloadedCode] = useState<string | null>(null)
 
+  const navigate = useNavigate()
+
   useEffect(() => {
     if (!id || !key) return setPres(null)
+    setDownloadedCode(null)
+    setError('')
     coachApi.get(id, key).then(setPres, () => setPres(null))
   }, [id, key])
 
@@ -69,6 +73,7 @@ export default function Coach() {
   const day = (t?: number) =>
     t ? new Date(t).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : ''
   const done = pres.history?.length ?? 0
+  const courses = pres.courses ?? []
 
   return (
     <div className="page coach">
@@ -76,10 +81,32 @@ export default function Coach() {
         <span className="brand">Live</span>
         <h1>{pres.coach ? `Bonjour ${pres.coach}` : 'Votre présentation'}</h1>
       </div>
-      <p className="muted">{pres.title}</p>
+      {courses.length > 1 ? (
+        <div className="card">
+          <h3>Quelle conférence ?</h3>
+          <select
+            className="input"
+            value={pres.id}
+            disabled={!!busy}
+            onChange={(e) => navigate(`/coach/${e.target.value}?k=${encodeURIComponent(key)}`)}
+            style={{ fontSize: '1.05rem', fontWeight: 600 }}
+          >
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.title}
+              </option>
+            ))}
+          </select>
+          <p className="muted" style={{ fontSize: '0.85rem', marginBottom: 0 }}>
+            Chaque conférence a son code et son fichier PowerPoint : choisissez-la avant de télécharger.
+          </p>
+        </div>
+      ) : (
+        <p className="muted">{pres.title}</p>
+      )}
 
       <div className="card">
-        <h3>Avant chaque conférence</h3>
+        <h3>Avant chaque conférence{courses.length > 1 ? ` · ${courses.find((c) => c.id === pres.id)?.title ?? ''}` : ''}</h3>
         <ol className="steps">
           <li>
             <div>

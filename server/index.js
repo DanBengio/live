@@ -366,6 +366,11 @@ function createSpace(DATA_DIR) {
     placements: p.placements ?? {},
     codeAt: p.codeAt ?? p.createdAt,
     history: p.history ?? [],
+    // les autres conférences du même coach (même clé) : il choisit laquelle préparer
+    courses: Object.values(db.presentations)
+      .filter((x) => x.coachKey && x.coachKey === p.coachKey)
+      .sort((a, b) => a.createdAt - b.createdAt)
+      .map((x) => ({ id: x.id, title: db.presentations[x.teamOf]?.title ?? x.title })),
   })
   r.post('/api/presentations/:id/coach', (req, res) => {
     const p = ownPres(req, res)
@@ -476,6 +481,11 @@ function createSpace(DATA_DIR) {
     if (!copy) {
       const id = newId()
       const now = Date.now()
+      // le coach a déjà une copie d'une autre conférence de cet animateur : même clé, donc même lien,
+      // et il choisit la conférence sur sa page
+      const twin = Object.values(db.presentations).find(
+        (x) => x.teamOf && x.ownerId === p.ownerId && x.coachKey && sameName(x.coach) === sameName(name),
+      )
       copy = ensureFixed({
         id,
         ownerId: p.ownerId, // l'animateur la voit dans « Mes présentations » et son historique
@@ -484,7 +494,7 @@ function createSpace(DATA_DIR) {
         placements: structuredClone(p.placements ?? {}),
         theme: p.theme,
         coach: name,
-        coachKey: newKey() + newKey(),
+        coachKey: twin?.coachKey ?? newKey() + newKey(),
         teamOf: p.id,
         createdAt: now,
         updatedAt: now,
