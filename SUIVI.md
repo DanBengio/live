@@ -177,3 +177,4 @@ Application type Vevox / AhaSlides pour les ateliers de Dan : une page projetée
 - **4 décembre 2026** : mise à jour en ligne faite par Dan, vérifiée ; Mounia et Tijania ont les deux conférences sur leur lien.
 - **9 décembre 2026** : Mona Ahniche à ajouter à Intelligence émotionnelle sur son lien principal (axis92ejeh) : règle de clé modifiée, testée en local, poussée, à déployer.
 - **9 décembre 2026** : mise à jour en ligne faite par Dan ; Mona a les deux conférences sur son lien principal.
+- **9 décembre 2026** : liste des participants des 6 conférences Art'Com Sup / ISGA (11/11 au 2/12) livrée : « Live - participants conférences ICF (11-11 au 2-12).xlsx » dans Téléchargements (281 personnes, essais de Dan retirés). Hors planning : Mounia, Intelligence émotionnelle le 4/12 (60 inscrits).
