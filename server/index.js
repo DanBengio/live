@@ -481,11 +481,12 @@ function createSpace(DATA_DIR) {
     if (!copy) {
       const id = newId()
       const now = Date.now()
-      // le coach a déjà une copie d'une autre conférence de cet animateur : même clé, donc même lien,
-      // et il choisit la conférence sur sa page
-      const twin = Object.values(db.presentations).find(
-        (x) => x.teamOf && x.ownerId === p.ownerId && x.coachKey && sameName(x.coach) === sameName(name),
-      )
+      // le coach a déjà une page pour une autre conférence de cet animateur : même clé, donc même lien,
+      // et il choisit la conférence sur sa page (s'il en a plusieurs : celle où il a fait le plus de conférences)
+      const twin = Object.values(db.presentations)
+        .filter((x) => x.id !== p.id && x.ownerId === p.ownerId && x.coachKey && x.coach && sameName(x.coach) === sameName(name))
+        .map((x) => ({ x, n: roomsOf(x).length }))
+        .sort((a, b) => b.n - a.n)[0]?.x
       copy = ensureFixed({
         id,
         ownerId: p.ownerId, // l'animateur la voit dans « Mes présentations » et son historique
