@@ -894,13 +894,97 @@ function createSpace(DATA_DIR) {
     }
     return c
   }
+  // ----- le spectacle : diapos, roue des avant-premières, chrono, musique -----
+  const newShow = () => ({ presented: [], wheel: { spin: 0, target: null, pool: [], at: 0 }, timer: { duration: 180000, endsAt: null, left: 180000 } })
+  for (const c of Object.values(db.contests)) {
+    c.show ??= newShow()
+    c.tracks ??= []
+    c.stepMusic ??= {}
+    c.music ??= { track: null, playing: false, loop: false, nonce: 0 }
+  }
+  const SCREEN_MODES = ['slide', 'wheel', 'stage', 'count', 'reveal', 'podium']
+  const MEDIA = path.join(DATA_DIR, 'contest-media')
+  const mediaFile = (c, name) => path.join(MEDIA, c.id.replace(/[^\w-]/g, ''), name.replace(/[^\w.-]/g, ''))
+  const studiosOf = (c) => Array.from({ length: c.tables }, (_, i) => ({ table: i + 1, name: studioName(c, i + 1) }))
+  const showOf = (c) => ({
+    presented: c.show.presented,
+    wheel: c.show.wheel,
+    timer: c.show.timer,
+    music: c.music,
+    tracks: c.tracks,
+    stepMusic: c.stepMusic,
+    logo: c.logo ? `/api/contests/${c.id}/media/${c.logo.file}?v=${c.logo.at}` : null,
+    accent: c.accent ?? null,
+    now: Date.now(),
+  })
+  // l'écran projeté sans clé : les résultats n'y apparaissent qu'au moment de leur révélation
+  r.get('/api/contests/:id/screen', (req, res) => {
+    const c = contestOf(req, res, false)
+    if (!c) return
+    const all = contestResults(c)
+    const results = all.map((x, i) =>
+      c.screen.mode === 'podium' || (c.screen.mode === 'reveal' && c.screen.cat === i) ? x : { id: x.id, label: x.label, ranking: [] },
+    )
+    res.json({
+      id: c.id,
+      title: c.title,
+      tables: c.tables,
+      expected: c.expected,
+      phase: c.phase,
+      screen: c.screen,
+      studios: studiosOf(c).map((s) => ({ ...s, label: s.name })),
+      votersCount: Object.keys(c.voters).length,
+      results,
+      ...showOf(c),
+    })
+  })
+  // musiques et logo : envoyés depuis la télécommande, lus par l'écran (lecteur audio = pas d'en-tête possible)
+  r.put('/api/contests/:id/media', express.raw({ type: '*/*', limit: '60mb' }), (req, res) => {
+    const c = contestOf(req, res, true)
+    if (!c) return
+    const buf = req.body
+    if (!Buffer.isBuffer(buf) || buf.length < 16) return res.status(400).json({ error: 'Fichier vide' })
+    const name = str(req.get('x-file-name') ? decodeURIComponent(req.get('x-file-name')) : 'fichier', 120)
+    const ext = (name.match(/\.([a-z0-9]{2,4})$/i)?.[1] ?? '').toLowerCase()
+    const kind = req.get('x-kind') === 'logo' ? 'logo' : 'track'
+    const okExt = kind === 'logo' ? ['png', 'jpg', 'jpeg', 'svg', 'webp'] : ['mp3', 'm4a', 'wav', 'ogg', 'aac']
+    if (!okExt.includes(ext)) return res.status(400).json({ error: kind === 'logo' ? 'Image PNG ou JPG attendue' : 'Fichier MP3 attendu' })
+    if (kind === 'track' && c.tracks.length >= 30) return res.status(400).json({ error: 'Trop de musiques' })
+    const file = `${crypto.randomBytes(5).toString('hex')}.${ext}`
+    fs.mkdirSync(path.dirname(mediaFile(c, file)), { recursive: true })
+    fs.writeFileSync(mediaFile(c, file), buf)
+    if (kind === 'logo') {
+      if (c.logo) fs.rmSync(mediaFile(c, c.logo.file), { force: true })
+      c.logo = { file, at: Date.now() }
+    } else c.tracks.push({ id: file.split('.')[0], file, name: name.replace(/\.[a-z0-9]+$/i, ''), size: buf.length })
+    save()
+    res.json({ ok: true })
+  })
+  r.get('/api/contests/:id/media/:file', (req, res) => {
+    const c = contestOf(req, res, false)
+    if (!c) return
+    const f = mediaFile(c, req.params.file)
+    if (!fs.existsSync(f)) return res.status(404).end()
+    res.set('Cache-Control', 'public, max-age=86400')
+    res.sendFile(f)
+  })
+
   // un vote peut avoir son propre nom de domaine (ex. nejmatoulakoum.ma) : la page d'accueil y ouvre le vote
   const hostOf = (req) => String(req.get('x-forwarded-host') || req.get('host') || '').toLowerCase().split(',')[0].trim().split(':')[0].replace(/^www\./, '')
-  r.get('/', (req, res, next) => {
+  const contestOfHost = (req) => {
     const h = hostOf(req)
-    const c = h && Object.values(db.contests).find((x) => (x.domains ?? []).includes(h))
+    return h ? Object.values(db.contests).find((x) => (x.domains ?? []).includes(h)) : null
+  }
+  r.get('/', (req, res, next) => {
+    const c = contestOfHost(req)
     if (!c) return next()
     res.set('Cache-Control', 'no-store').redirect(302, `/v/${c.id}`)
+  })
+  // l'écran projeté de la session en cours sur ce domaine (le raccourci du bureau ne change jamais)
+  r.get('/ecran', (req, res, next) => {
+    const c = contestOfHost(req)
+    if (!c) return next()
+    res.set('Cache-Control', 'no-store').redirect(302, `/v/${c.id}/ecran`)
   })
   r.post('/api/contests', (req, res) => {
     if (Object.keys(db.contests).length >= 100) return res.status(429).json({ error: 'Trop de votes' })
@@ -915,8 +999,12 @@ function createSpace(DATA_DIR) {
       studios: {},
       categories: CATEGORIES,
       phase: 'wait',
-      screen: { mode: 'count', cat: 0 },
+      screen: { mode: 'slide', cat: 0, step: 'affiche' },
       voters: {},
+      show: newShow(),
+      tracks: [],
+      stepMusic: {},
+      music: { track: null, playing: false, loop: false, nonce: 0 },
       createdAt: Date.now(),
     })
     save()
@@ -977,7 +1065,10 @@ function createSpace(DATA_DIR) {
       screen: c.screen,
       studios: Array.from({ length: c.tables }, (_, i) => ({ table: i + 1, name: (c.studios[i + 1] || '').trim(), label: studioName(c, i + 1) })),
       voters,
+      votersCount: voters.length,
       results: contestResults(c),
+      domains: c.domains ?? [],
+      ...showOf(c),
     })
   })
   r.post('/api/contests/:id/admin', (req, res) => {
@@ -989,10 +1080,86 @@ function createSpace(DATA_DIR) {
     if (b.studios && typeof b.studios === 'object')
       for (const [t, n] of Object.entries(b.studios)) if (Number(t) >= 1 && Number(t) <= c.tables) c.studios[Number(t)] = str(n, 50)
     if (['wait', 'open', 'closed'].includes(b.phase)) c.phase = b.phase
-    if (b.screen && ['count', 'reveal', 'podium'].includes(b.screen.mode))
-      c.screen = { mode: b.screen.mode, cat: Math.min(c.categories.length - 1, Math.max(0, Math.round(num(b.screen.cat, 0)))) }
-    if (Array.isArray(b.domains))
+    if (b.screen && SCREEN_MODES.includes(b.screen.mode))
+      c.screen = {
+        mode: b.screen.mode,
+        cat: Math.min(c.categories.length - 1, Math.max(0, Math.round(num(b.screen.cat, 0)))),
+        step: str(b.screen.step, 30),
+      }
+    if (Array.isArray(b.domains)) {
+      // prendre un domaine à une autre session demande la clé de cette session (envoyée par la page)
+      const keys = Array.isArray(b.ownerKeys) ? b.ownerKeys.map((x) => str(x, 64)) : []
+      for (const d of b.domains) {
+        const owner = Object.values(db.contests).find((o) => o !== c && (o.domains ?? []).includes(String(d).toLowerCase().replace(/^www\./, '')))
+        if (owner && !keys.includes(owner.key))
+          return res.status(403).json({ error: `${d} est utilisé par la session « ${owner.title} ». Ouvrez d’abord sa télécommande sur cet appareil.` })
+      }
       c.domains = b.domains.map((d) => str(d, 100).toLowerCase().trim().replace(/^www\./, '')).filter((d) => /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d))
+      // un domaine ne mène qu'à une session : on le retire des autres
+      for (const o of Object.values(db.contests)) if (o !== c && o.domains) o.domains = o.domains.filter((d) => !c.domains.includes(d))
+    }
+    const sh = c.show
+    const now = Date.now()
+    // la roue tire un studio au hasard parmi ceux qui ne sont pas encore passés
+    if (b.spin === true) {
+      const pool = studiosOf(c).map((x) => x.table).filter((t) => !sh.presented.includes(t))
+      if (!pool.length) return res.status(409).json({ error: 'Tous les studios sont passés' })
+      const target = pool[crypto.randomInt(pool.length)]
+      sh.presented.push(target)
+      sh.wheel = { spin: sh.wheel.spin + 1, target, pool, at: now }
+      sh.timer = { ...sh.timer, endsAt: null, left: sh.timer.duration }
+      c.screen = { mode: 'wheel', cat: 0, step: 'scene' }
+    }
+    // studio absent : il retourne dans la roue
+    if (b.undoSpin === true && sh.wheel.target) {
+      sh.presented = sh.presented.filter((t) => t !== sh.wheel.target)
+      sh.wheel = { ...sh.wheel, target: null, pool: [], at: now }
+    }
+    if (b.resetShow === true) {
+      sh.presented = []
+      sh.wheel = { spin: sh.wheel.spin, target: null, pool: [], at: now }
+      sh.timer = { ...sh.timer, endsAt: null, left: sh.timer.duration }
+    }
+    if (b.timerDuration !== undefined) {
+      const d = Math.min(3600000, Math.max(10000, Math.round(num(b.timerDuration, 180000))))
+      sh.timer = { duration: d, endsAt: null, left: d }
+    }
+    if (b.timer) {
+      const t = sh.timer
+      const left = t.endsAt ? Math.max(0, t.endsAt - now) : t.left
+      if (b.timer === 'start') sh.timer = { ...t, endsAt: now + t.duration, left: t.duration }
+      else if (b.timer === 'pause') sh.timer = { ...t, endsAt: null, left }
+      else if (b.timer === 'resume' && left > 0) sh.timer = { ...t, endsAt: now + left, left }
+      else if (b.timer === 'add') sh.timer = t.endsAt ? { ...t, endsAt: Math.max(t.endsAt, now) + 30000 } : { ...t, left: left + 30000 }
+      else if (b.timer === 'reset') sh.timer = { ...t, endsAt: null, left: t.duration }
+    }
+    // musique : jouée par l'écran projeté
+    if (b.music) {
+      const m = c.music
+      if (b.music.play) {
+        const tr = c.tracks.find((x) => x.id === b.music.play)
+        if (tr) c.music = { track: tr.id, playing: true, loop: !!b.music.loop, nonce: m.nonce + 1 }
+      } else if (b.music.stop) c.music = { ...m, playing: false, nonce: m.nonce + 1 }
+    }
+    if (b.stepMusic && typeof b.stepMusic === 'object')
+      for (const [st, tr] of Object.entries(b.stepMusic)) {
+        if (tr && c.tracks.some((x) => x.id === tr)) c.stepMusic[str(st, 30)] = tr
+        else delete c.stepMusic[str(st, 30)]
+      }
+    if (b.removeTrack) {
+      const tr = c.tracks.find((x) => x.id === b.removeTrack)
+      if (tr) {
+        fs.rmSync(mediaFile(c, tr.file), { force: true })
+        c.tracks = c.tracks.filter((x) => x !== tr)
+        for (const [st, id] of Object.entries(c.stepMusic)) if (id === tr.id) delete c.stepMusic[st]
+        if (c.music.track === tr.id) c.music = { ...c.music, playing: false, nonce: c.music.nonce + 1 }
+      }
+    }
+    if (b.accent !== undefined) c.accent = /^#[0-9a-f]{6}$/i.test(b.accent) ? b.accent : null
+    if (b.removeLogo === true && c.logo) {
+      fs.rmSync(mediaFile(c, c.logo.file), { force: true })
+      delete c.logo
+    }
     if (b.removeVoter) delete c.voters[str(b.removeVoter, 64)]
     if (b.resetVotes === true) c.voters = {}
     save()

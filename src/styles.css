@@ -1743,3 +1743,492 @@ body.contest-body {
     margin-bottom: 14px;
   }
 }
+
+/* ---------- Nejmatou Lakoum : le spectacle projeté (toile 1920 × 1080) ---------- */
+body.contest-body {
+  --nj-accent: #c99a2e;
+}
+.nj-viewport {
+  position: fixed;
+  inset: 0;
+  background: #0d0a07;
+  overflow: hidden;
+}
+.nj-canvas {
+  --nj-gold: #e8c46a;
+  --nj-ink: #f5efe6;
+  --nj-soft: #cbbfae;
+  --nj-font: 'Oswald', 'Arial Narrow', 'Bahnschrift Condensed', Impact, sans-serif;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  color: var(--nj-ink);
+  background: #120e0a;
+  font-family: 'DM Sans', system-ui, sans-serif;
+}
+.nj-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#3a2410, #0d0a07 75%);
+}
+/* liseré aux couleurs du client, en bas de l'écran */
+.nj-glow::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 10px;
+  background: linear-gradient(90deg, transparent, var(--nj-accent) 20%, var(--nj-gold) 50%, var(--nj-accent) 80%, transparent);
+}
+.nj-slide {
+  position: absolute;
+  inset: 0;
+  padding: 120px 128px 150px;
+  display: flex;
+  flex-direction: column;
+}
+.nj-beams {
+  position: absolute;
+  inset: 0;
+}
+.nj-center {
+  position: relative;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: nj-rise 0.8s ease-out both;
+}
+.nj-title {
+  font-family: var(--nj-font);
+  font-weight: 700;
+  font-size: 180px;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 8px;
+  margin: 12px 0 0;
+  background: linear-gradient(180deg, #fff1b8, #e8c46a 55%, #9c6f17);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 24px rgba(232, 196, 106, 0.35));
+}
+.nj-title.nj-small {
+  font-size: 140px;
+}
+.nj-awards {
+  margin: 28px 0 0;
+  font-size: 40px;
+  color: var(--nj-soft);
+  letter-spacing: 2px;
+}
+.nj-awards::before {
+  content: '';
+  display: block;
+  width: 220px;
+  height: 6px;
+  border-radius: 3px;
+  margin: 0 auto 28px;
+  background: var(--nj-accent);
+}
+.nj-clap {
+  font-size: 200px;
+  animation: nj-clap 1.6s ease-in-out infinite;
+}
+.nj-eyebrow {
+  position: relative;
+  font-family: var(--nj-font);
+  font-size: 30px;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  color: var(--nj-gold);
+  margin: 0 0 14px;
+}
+.nj-eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 48px;
+  height: 6px;
+  margin-right: 18px;
+  vertical-align: middle;
+  border-radius: 3px;
+  background: var(--nj-accent);
+}
+.nj-h1 {
+  position: relative;
+  font-family: var(--nj-font);
+  font-size: 104px;
+  font-weight: 700;
+  line-height: 1.05;
+  text-transform: uppercase;
+  margin: 0 0 40px;
+}
+.nj-lead {
+  position: relative;
+  font-size: 36px;
+  color: var(--nj-soft);
+  margin: -20px 0 36px;
+}
+.nj-foot {
+  position: absolute;
+  left: 128px;
+  right: 128px;
+  bottom: 64px;
+  font-size: 32px;
+  color: var(--nj-gold);
+  margin: 0;
+}
+.nj-steps {
+  position: relative;
+  display: grid;
+  gap: 26px;
+}
+.nj-step {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  font-size: 50px;
+  padding: 26px 40px;
+  border-radius: 20px;
+  background: #221a12;
+  border: 2px solid #4a3a26;
+  animation: nj-rise 0.6s ease-out both;
+  animation-delay: calc(var(--i) * 0.35s);
+}
+.nj-step-num {
+  font-family: var(--nj-font);
+  font-size: 56px;
+  width: 80px;
+  height: 80px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--nj-accent);
+  color: #fff;
+}
+.nj-step-emoji {
+  font-size: 60px;
+}
+.nj-prizes {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 60px;
+  margin-top: 10px;
+}
+.nj-prize {
+  width: 460px;
+  padding: 40px 30px;
+  border-radius: 24px;
+  background: #221a12;
+  border: 2px solid #4a3a26;
+  border-top: 8px solid var(--nj-accent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: nj-rise 0.6s ease-out both;
+  animation-delay: calc(var(--i) * 0.3s);
+}
+.nj-prize-label {
+  font-family: var(--nj-font);
+  font-size: 54px;
+  font-weight: 600;
+  text-align: center;
+  margin-top: 16px;
+}
+.nj-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+.nj-card {
+  background: #221a12;
+  border: 2px solid #4a3a26;
+  border-radius: 18px;
+  padding: 28px 32px;
+  animation: nj-rise 0.5s ease-out both;
+  animation-delay: calc(var(--i) * 90ms);
+}
+.nj-card.poster {
+  border-color: var(--nj-accent);
+  background: #2e2318;
+}
+.nj-num {
+  font-family: var(--nj-font);
+  font-size: 30px;
+  color: var(--nj-gold);
+  margin: 0;
+}
+.nj-card h3 {
+  font-family: var(--nj-font);
+  font-size: 46px;
+  font-weight: 600;
+  margin: 4px 0 8px;
+}
+.nj-hint {
+  font-size: 28px;
+  line-height: 1.3;
+  color: var(--nj-soft);
+  margin: 0;
+}
+.nj-logo {
+  position: absolute;
+  right: 48px;
+  bottom: 40px;
+  padding: 14px 22px;
+  border-radius: 16px;
+  background: #fbf8f4;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  z-index: 5;
+}
+.nj-logo img {
+  display: block;
+  height: 80px;
+  max-width: 260px;
+  object-fit: contain;
+}
+.nj-logo-fixed {
+  position: fixed;
+  right: 24px;
+  bottom: 20px;
+}
+.nj-logo-fixed img {
+  height: 56px;
+}
+.nj-logo-inline {
+  position: static;
+  box-shadow: none;
+  padding: 8px 12px;
+}
+.nj-logo-inline img {
+  height: 44px;
+}
+
+/* la roue */
+.nj-wheel-wrap {
+  position: absolute;
+  inset: 0;
+}
+.nj-wheel-eyebrow {
+  position: absolute;
+  left: 1080px;
+  right: 80px;
+  top: 120px;
+  text-align: center;
+}
+.nj-wheel {
+  position: absolute;
+  left: 110px;
+  top: 110px;
+  transition: transform 0.8s ease;
+}
+.nj-wheel svg {
+  filter: drop-shadow(0 20px 50px rgba(0, 0, 0, 0.6));
+}
+.nj-wheel-text {
+  font-family: var(--nj-font);
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+.nj-called {
+  position: absolute;
+  left: 1080px;
+  right: 80px;
+  top: 300px;
+  text-align: center;
+  animation: nj-pop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.nj-called-sub {
+  font-family: var(--nj-font);
+  font-size: 56px;
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  color: var(--nj-gold);
+}
+.nj-called-name {
+  font-family: var(--nj-font);
+  font-weight: 700;
+  font-size: 130px;
+  line-height: 1.05;
+  margin-top: 20px;
+  text-transform: uppercase;
+  word-break: break-word;
+}
+.nj-called-name::after {
+  content: '';
+  display: block;
+  width: 240px;
+  height: 8px;
+  margin: 36px auto 0;
+  border-radius: 4px;
+  background: var(--nj-accent);
+}
+.nj-waiting {
+  top: 440px;
+  animation: nj-blink 2s ease-in-out infinite;
+}
+
+/* le chrono */
+.nj-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 60px;
+}
+.nj-stage > :not(.nj-glow):not(.nj-logo) {
+  position: relative;
+}
+.nj-stage-name {
+  font-family: var(--nj-font);
+  font-weight: 700;
+  font-size: 96px;
+  text-transform: uppercase;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+.nj-clock {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.nj-clock svg {
+  display: block;
+}
+.nj-clock-text {
+  position: absolute;
+  font-family: var(--nj-font);
+  font-weight: 700;
+  font-size: 240px;
+  font-variant-numeric: tabular-nums;
+  color: var(--nj-ink);
+}
+.nj-stage.hurry .nj-clock-text {
+  color: #fff1b8;
+  animation: nj-beat 1s ease-in-out infinite;
+}
+.nj-stage.over .nj-clock-text {
+  font-size: 170px;
+  color: #fff;
+  animation: nj-shake 0.5s ease-in-out 3;
+}
+.nj-stage.over .nj-glow {
+  background: radial-gradient(color-mix(in srgb, var(--nj-accent) 55%, #120e0a), #0d0a07 75%);
+}
+.nj-paused {
+  font-family: var(--nj-font);
+  font-size: 50px;
+  color: var(--nj-gold);
+  letter-spacing: 4px;
+  animation: nj-blink 1.4s ease-in-out infinite;
+}
+@keyframes nj-rise {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+@keyframes nj-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes nj-blink {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes nj-beat {
+  50% {
+    transform: scale(1.06);
+  }
+}
+@keyframes nj-shake {
+  25% {
+    transform: rotate(-3deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes nj-clap {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  80% {
+    transform: rotate(-12deg);
+  }
+}
+
+/* télécommande : avant-premières et musique */
+.contest-music {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--card2);
+}
+.contest-loop {
+  gap: 4px;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+.contest-on-stage {
+  font-size: 1.6rem;
+  font-weight: 900;
+  text-align: center;
+  color: var(--accent2);
+}
+.contest-chrono {
+  font-size: 3.4rem;
+  font-weight: 900;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.contest-chrono.hurry {
+  color: #ffb347;
+}
+.contest-chrono.over {
+  font-size: 2rem;
+  color: #ff6b6b;
+}
+.contest-chrono-btns {
+  justify-content: center;
+}
+.contest-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.contest-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+.contest-chip.done {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.contest-brand {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--card2);
+}
+.qr-white {
+  background: #fff;
+  padding: 16px;
+  border-radius: 12px;
+  margin: 0 auto;
+}

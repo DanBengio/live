@@ -5,11 +5,22 @@
  *   /v/:id/ecran?k=clé    écran projeté (compteur, puis révélation des gagnants)
  *   /v/:id/qr?k=clé       les QR codes des tables, à imprimer
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
-import { contestApi, usePoll, type ContestAdmin, type Ranked } from '../lib/contest'
+import {
+  contestApi,
+  knownSessions,
+  rememberSession,
+  serverNow,
+  syncClock,
+  timerLeft,
+  usePoll,
+  type ContestScreenData,
+  type Ranked,
+} from '../lib/contest'
 import { autoUnlock, cymbal, drumRoll } from '../lib/drums'
+import { Canvas, Slide, Stage, Wheel, SPIN_MS, currentStep, fmt, showSteps, useShowMusic, useTick } from './ContestShow'
 
 function useContestTheme() {
   useEffect(() => {
@@ -232,76 +243,197 @@ export function ContestPilot() {
   const { id = '' } = useParams()
   const [params] = useSearchParams()
   const key = params.get('k') ?? ''
-  const [data, refresh] = usePoll(() => contestApi.admin(id, key), 2000, [id, key])
+  const [data, refresh] = usePoll(() => contestApi.admin(id, key).then((d) => (syncClock(d.now), d)), 2000, [id, key])
   const [names, setNames] = useState<Record<number, string> | null>(null)
   const [saved, setSaved] = useState(false)
   const [expectedDraft, setExpectedDraft] = useState<string | null>(null)
   const [locked, setLocked] = useState(false)
   const [error, setError] = useState('')
+  const [loop, setLoop] = useState(false)
+  const [uploading, setUploading] = useState('')
+  const fileInput = useRef<HTMLInputElement>(null)
+  const logoInput = useRef<HTMLInputElement>(null)
+  useTick(500)
 
   useEffect(() => {
     if (data && names === null) setNames(Object.fromEntries(data.studios.map((s) => [s.table, s.name])))
-  }, [data, names])
+    if (data) rememberSession({ id, key, title: data.title })
+  }, [data, names, id, key])
 
   if (data === undefined) return <div className="page"><span className="spinner" /></div>
   if (data === null) return <div className="page"><p>Lien invalide.</p></div>
 
   const update = async (body: Record<string, unknown>, confirmText?: string) => {
-    if (confirmText && !confirm(confirmText)) return
+    if (confirmText && !confirm(confirmText)) return false
     setError('')
     try {
       await contestApi.update(id, key, body)
       refresh()
+      return true
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
+      return false
     }
+  }
+  /** un appui, puis la télécommande attend un peu (un double appui sauterait une étape) */
+  const press = async (body: Record<string, unknown>, ms = 1500, confirmText?: string) => {
+    if (locked) return
+    if (confirmText && !confirm(confirmText)) return
+    setLocked(true)
+    setTimeout(() => setLocked(false), ms)
+    await update(body)
   }
   const saveNames = async () => {
     await update({ studios: names })
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
   }
+  const upload = async (files: FileList | null, kind: 'track' | 'logo') => {
+    if (!files?.length) return
+    setError('')
+    try {
+      for (const f of Array.from(files)) {
+        setUploading(f.name)
+        await contestApi.upload(id, key, f, kind)
+        if (kind === 'logo') {
+          const accent = await accentOf(f)
+          if (accent) await contestApi.update(id, key, { accent })
+        }
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    }
+    setUploading('')
+    refresh()
+  }
   const perTable = (t: number) => data.voters.filter((v) => v.table === t).length
   const k = `?k=${encodeURIComponent(key)}`
-  // le déroulé de la soirée : chaque étape règle le vote et l'écran projeté
-  const cats = data.results
-  const STEPS: { label: string; title: string; screen: string; apply: Record<string, unknown>; confirm?: string }[] = [
-    { label: 'Écran d’attente', title: 'Écran d’attente', screen: '« Le vote va bientôt ouvrir »', apply: { phase: 'wait', screen: { mode: 'count' } } },
-    { label: 'Ouvrir le vote', title: 'Vote ouvert', screen: 'le compteur des votants', apply: { phase: 'open', screen: { mode: 'count' } } },
-    {
-      label: 'Clôturer le vote',
-      title: 'Vote clos',
-      screen: '« Les votes sont clos »',
-      apply: { phase: 'closed', screen: { mode: 'count' } },
-      confirm: 'Clôturer le vote ? Plus personne ne pourra voter.',
-    },
-    ...cats.map((c, i) => ({
-      label: `Révéler : ${c.label}`,
-      title: c.label,
-      screen: 'tambour, puis 3e, 2e et 1er',
-      apply: { phase: 'closed', screen: { mode: 'reveal', cat: i } },
-    })),
-    { label: 'Palmarès complet', title: 'Palmarès complet', screen: 'les 3 gagnants', apply: { phase: 'closed', screen: { mode: 'podium' } } },
-  ]
-  // étape en cours, d'après l'état du vote et de l'écran
-  const scr = data.screen
-  const current =
-    scr.mode === 'podium' ? STEPS.length - 1 : scr.mode === 'reveal' ? 3 + scr.cat : data.phase === 'wait' ? 0 : data.phase === 'open' ? 1 : 2
-  // après un appui, la télécommande attend 3 s (un double appui sauterait une étape)
-  const goStep = async (i: number) => {
+  const STEPS = showSteps(data.results)
+  const current = currentStep(STEPS, data)
+  const step = STEPS[current]
+  const next = STEPS[current + 1]
+  const goStep = (i: number) => {
     const st = STEPS[i]
-    if (!st || locked) return
-    if (st.confirm && !confirm(st.confirm)) return
-    setLocked(true)
-    setTimeout(() => setLocked(false), 3000)
-    await update(st.apply)
+    if (st) press(st.apply, 3000, st.confirm)
   }
   const replay = async () => {
-    await update({ screen: { mode: 'count' } })
-    setTimeout(() => update(STEPS[current].apply), 2500)
+    await update({ screen: { mode: 'count', step: 'clos' } })
+    setTimeout(() => update(step.apply), 2500)
   }
-  const next = STEPS[current + 1]
-  const showCount = current <= 2
+  const showCount = step.id === 'vote' || step.id === 'clos'
+
+  // ----- avant-premières
+  const w = data.wheel
+  const studioLabel = (t: number | null) => data.studios.find((s) => s.table === t)?.label ?? ''
+  const remaining = data.studios.filter((s) => !data.presented.includes(s.table))
+  const spinning = data.screen.mode === 'wheel' && !!w.target && serverNow() - w.at < SPIN_MS + 500
+  const left = timerLeft(data.timer)
+  const running = !!data.timer.endsAt && left > 0
+  let scene: ReactNode = null
+  if (step.id === 'scene') {
+    const spinBtn = (label: string) => (
+      <button className="btn btn-primary btn-lg contest-next-step" disabled={locked || !remaining.length} onClick={() => press({ spin: true }, 2500)}>
+        🎡 {label}
+      </button>
+    )
+    let ctl: ReactNode
+    if (data.screen.mode === 'wheel' && !w.target) ctl = remaining.length ? spinBtn(data.presented.length ? 'Tourner la roue' : 'Tourner la roue : premier studio') : null
+    else if (spinning) ctl = <div className="contest-big center">🎡 La roue tourne…</div>
+    else if (data.screen.mode === 'wheel')
+      ctl = (
+        <>
+          <div className="contest-on-stage">🎬 {studioLabel(w.target)}</div>
+          <button
+            className="btn btn-primary btn-lg contest-next-step"
+            disabled={locked}
+            onClick={() => press({ screen: { mode: 'stage', step: 'scene' }, timer: 'start' })}
+          >
+            ⏱ Lancer le chrono {fmt(data.timer.duration)}
+          </button>
+          <button className="btn btn-sm" onClick={() => press({ undoSpin: true }, 1500, `${studioLabel(w.target)} n’est pas prêt ? Il retourne dans la roue.`)}>
+            Studio absent : il retourne dans la roue
+          </button>
+        </>
+      )
+    else
+      ctl = (
+        <>
+          <div className="contest-on-stage">🎬 {studioLabel(w.target)}</div>
+          <div className={`contest-chrono${left === 0 ? ' over' : left <= 30000 ? ' hurry' : ''}`}>{left === 0 ? '🔔 Temps écoulé' : fmt(left)}</div>
+          <div className="row contest-chrono-btns">
+            {running ? (
+              <button className="btn" onClick={() => press({ timer: 'pause' }, 600)}>
+                ⏸ Pause
+              </button>
+            ) : (
+              left > 0 && (
+                <button className="btn" onClick={() => press({ timer: 'resume' }, 600)}>
+                  ▶️ Reprendre
+                </button>
+              )
+            )}
+            <button className="btn" onClick={() => press({ timer: 'add' }, 600)}>
+              +30 s
+            </button>
+            <button className="btn" onClick={() => press({ timer: 'start' }, 600, 'Relancer le chrono depuis le début ?')}>
+              ↺ Recommencer
+            </button>
+          </div>
+          {remaining.length > 0 && spinBtn(`Studio suivant (${remaining.length} restant${remaining.length > 1 ? 's' : ''})`)}
+        </>
+      )
+    scene = (
+      <div className="stack contest-scene">
+        {ctl}
+        <div className="contest-chips">
+          {data.studios.map((s) => (
+            <span key={s.table} className={`contest-chip${data.presented.includes(s.table) ? ' done' : ''}`}>
+              {s.label}
+            </span>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  // ----- musique de l'étape
+  const m = data.music
+  const playing = m.playing ? data.tracks.find((t) => t.id === m.track) : undefined
+  const stepTrack = data.stepMusic[step.id] ?? ''
+  const music = (
+    <div className="contest-music">
+      <div className="row">
+        <span>🎵</span>
+        <select className="input grow" value={stepTrack} onChange={(e) => update({ stepMusic: { [step.id]: e.target.value } })}>
+          <option value="">{data.tracks.length ? '— Musique de cette étape —' : 'Aucune musique (voir « Musiques » plus bas)'}</option>
+          {data.tracks.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="row">
+        <button className="btn btn-primary grow" disabled={!stepTrack} onClick={() => update({ music: { play: stepTrack, loop } })}>
+          ▶️ Lancer
+        </button>
+        <button className="btn grow" disabled={!m.playing} onClick={() => update({ music: { stop: true } })}>
+          ⏹ Couper
+        </button>
+        <label className="row contest-loop">
+          <input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} /> en boucle
+        </label>
+      </div>
+      {playing && (
+        <div className="muted">
+          🔊 En cours : <b>{playing.name}</b>
+          {m.loop && ' (en boucle)'}
+        </div>
+      )}
+    </div>
+  )
+
+  const known = knownSessions()
 
   return (
     <div className="page contest-pilot">
@@ -313,9 +445,11 @@ export function ContestPilot() {
 
       <div className="card stack contest-remote">
         <div className="muted">
-          Étape {current + 1} sur {STEPS.length} · à l’écran : {STEPS[current].screen}
+          Étape {current + 1} sur {STEPS.length} · à l’écran : {step.screen}
         </div>
-        <h2>{STEPS[current].title}</h2>
+        <h2>{step.label}</h2>
+        {music}
+        {scene}
         {showCount && (
           <>
             <div className="contest-big">
@@ -358,7 +492,15 @@ export function ContestPilot() {
           </>
         )}
         {next ? (
-          <button className="btn btn-primary btn-lg contest-next-step" disabled={locked} onClick={() => goStep(current + 1)}>
+          <button
+            className={`btn btn-lg contest-next-step${step.id === 'scene' && remaining.length ? '' : ' btn-primary'}`}
+            disabled={locked}
+            onClick={() =>
+              step.id === 'scene' && remaining.length
+                ? press(next.apply, 3000, `Il reste ${remaining.length} studio(s) à passer. Ouvrir le vote quand même ?`)
+                : goStep(current + 1)
+            }
+          >
             Étape suivante : {next.label} →
           </button>
         ) : (
@@ -370,7 +512,7 @@ export function ContestPilot() {
               ← Retour
             </button>
           )}
-          {scr.mode === 'reveal' && (
+          {data.screen.mode === 'reveal' && (
             <button className="btn btn-sm" onClick={replay}>
               ↻ Rejouer la révélation
             </button>
@@ -378,8 +520,11 @@ export function ContestPilot() {
         </div>
         <ol className="contest-steplist">
           {STEPS.map((st, i) => (
-            <li key={i} className={i === current ? 'now' : i < current ? 'done' : ''}>
-              <button onClick={() => i !== current && goStep(i)}>{st.label}</button>
+            <li key={st.id} className={i === current ? 'now' : i < current ? 'done' : ''}>
+              <button onClick={() => i !== current && goStep(i)}>
+                {st.label}
+                {data.stepMusic[st.id] && ' 🎵'}
+              </button>
             </li>
           ))}
         </ol>
@@ -387,7 +532,7 @@ export function ContestPilot() {
 
       <div className="card stack">
         <h3>Noms des studios</h3>
-        <p className="muted">Tapez le nom choisi par chaque table, avant d’ouvrir le vote. Sans nom, les téléphones afficheront « Studio 3 ».</p>
+        <p className="muted">Tapez le nom choisi par chaque table. Il apparaît sur la roue et sur les téléphones (sinon « Studio 3 »).</p>
         <div className="contest-names">
           {data.studios.map((s) => (
             <label key={s.table} className="row">
@@ -409,6 +554,33 @@ export function ContestPilot() {
           {saved && <span className="muted">✓ Enregistré</span>}
         </div>
       </div>
+
+      <details className="card">
+        <summary>
+          <b>Musiques ({data.tracks.length})</b>
+        </summary>
+        <div className="stack" style={{ marginTop: 12 }}>
+          <p className="muted">Envoyez vos fichiers MP3. Choisissez ensuite la musique de chaque étape, en haut, et lancez-la quand vous voulez.</p>
+          <input ref={fileInput} type="file" accept="audio/*,.mp3,.m4a,.wav" multiple hidden onChange={(e) => upload(e.target.files, 'track').then(() => (e.target.value = ''))} />
+          <button className="btn btn-primary" disabled={!!uploading} onClick={() => fileInput.current?.click()}>
+            {uploading ? `Envoi de ${uploading}…` : '⬆️ Ajouter des musiques (MP3)'}
+          </button>
+          {data.tracks.map((t) => (
+            <div key={t.id} className="row">
+              <span className="grow">
+                {t.name}
+                <span className="muted"> · {(t.size / 1e6).toFixed(1)} Mo</span>
+              </span>
+              <button className="btn btn-sm" onClick={() => update({ music: { play: t.id, loop: false } })}>
+                ▶️
+              </button>
+              <button className="btn btn-sm btn-danger" onClick={() => update({ removeTrack: t.id }, `Supprimer « ${t.name} » ?`)}>
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+      </details>
 
       <details className="card">
         <summary>
@@ -456,20 +628,199 @@ export function ContestPilot() {
           <b>Réglages</b>
         </summary>
         <div className="stack" style={{ marginTop: 12 }}>
-          <a className="btn" href={`/v/${id}/ecran${k}`} target="_blank" rel="noreferrer">
+          <a className="btn" href={`/v/${id}/ecran`} target="_blank" rel="noreferrer">
             Ouvrir l’écran à projeter ↗
           </a>
-          <p className="muted">
-            🔊 Pour le son sans rien toucher, ouvrez plutôt l’écran avec le raccourci « Écran Nejmatou Lakoum » du bureau.
-          </p>
+          <p className="muted">🔊 Pour le son sans rien toucher, ouvrez plutôt l’écran avec le raccourci « Écran Nejmatou Lakoum » du bureau.</p>
           <Link className="btn" to={`/v/${id}/qr${k}`} target="_blank">
             QR codes des tables (PDF, 4 par feuille) ↗
           </Link>
-          <button className="btn btn-danger" onClick={() => update({ resetVotes: true, phase: 'wait', screen: { mode: 'count' } }, 'Effacer TOUS les votes ? (à faire après les essais)')}>
+
+          <div className="row">
+            <span>⏱ Chrono des avant-premières :</span>
+            <select className="input" value={data.timer.duration} onChange={(e) => update({ timerDuration: Number(e.target.value) })}>
+              {[60, 90, 120, 150, 180, 240, 300, 420, 600].map((s) => (
+                <option key={s} value={s * 1000}>
+                  {fmt(s * 1000)}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="stack contest-brand">
+            <b>Logo du client</b>
+            {data.logo ? (
+              <div className="row">
+                <div className="nj-logo nj-logo-inline">
+                  <img src={data.logo} alt="" />
+                </div>
+                <button className="btn btn-sm btn-danger" onClick={() => update({ removeLogo: true })}>
+                  Retirer
+                </button>
+              </div>
+            ) : (
+              <p className="muted">Il s’affiche en bas à droite de l’écran projeté.</p>
+            )}
+            <input ref={logoInput} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={(e) => upload(e.target.files, 'logo').then(() => (e.target.value = ''))} />
+            <button className="btn" onClick={() => logoInput.current?.click()}>
+              {data.logo ? 'Changer le logo' : '⬆️ Ajouter le logo'}
+            </button>
+            <label className="row">
+              <span>Couleur d’accent (roue, chrono) :</span>
+              <input type="color" value={data.accent ?? '#c99a2e'} onChange={(e) => update({ accent: e.target.value })} />
+            </label>
+          </div>
+
+          <div className="stack">
+            <b>Adresse du vote</b>
+            {data.domains.length ? (
+              <p className="muted">
+                ✓ <b>{data.domains.join(', ')}</b> ouvre cette session.
+              </p>
+            ) : (
+              <button className="btn" onClick={() => update({ domains: ['nejmatoulakoum.ma'], ownerKeys: known.map((x) => x.key) })}>
+                Utiliser nejmatoulakoum.ma pour cette session
+              </button>
+            )}
+          </div>
+
+          <Link className="btn" to="/v/nouveau">
+            ➕ Nouvelle session
+          </Link>
+          <button className="btn btn-danger" onClick={() => update({ resetShow: true, screen: { mode: 'wheel', step: 'scene' } }, 'Remettre la roue à zéro (tous les studios y retournent) ?')}>
+            Remettre la roue à zéro
+          </button>
+          <button
+            className="btn btn-danger"
+            onClick={() =>
+              update({ resetVotes: true, phase: 'wait', screen: { mode: 'slide', step: 'affiche' } }, 'Effacer TOUS les votes et revenir au début ? (à faire après les essais)')
+            }
+          >
             Effacer tous les votes (après les essais)
           </button>
         </div>
       </details>
+    </div>
+  )
+}
+
+/** la couleur la plus présente (et vive) d'un logo, pour l'accent de l'écran */
+async function accentOf(file: File): Promise<string | null> {
+  try {
+    const img = new Image()
+    img.src = URL.createObjectURL(file)
+    await img.decode()
+    const c = document.createElement('canvas')
+    c.width = c.height = 64
+    const g = c.getContext('2d')!
+    g.drawImage(img, 0, 0, 64, 64)
+    const px = g.getImageData(0, 0, 64, 64).data
+    const buckets = new Map<string, { n: number; r: number; g: number; b: number }>()
+    for (let i = 0; i < px.length; i += 4) {
+      const [r, gr, b, a] = [px[i], px[i + 1], px[i + 2], px[i + 3]]
+      const max = Math.max(r, gr, b)
+      const min = Math.min(r, gr, b)
+      if (a < 200 || max - min < 60) continue // transparent ou gris
+      const k = `${r >> 5}-${gr >> 5}-${b >> 5}`
+      const x = buckets.get(k) ?? { n: 0, r: 0, g: 0, b: 0 }
+      buckets.set(k, { n: x.n + 1, r: x.r + r, g: x.g + gr, b: x.b + b })
+    }
+    const best = [...buckets.values()].sort((a, b) => b.n - a.n)[0]
+    if (!best) return null
+    const hex = (v: number) => Math.round(v / best.n).toString(16).padStart(2, '0')
+    return `#${hex(best.r)}${hex(best.g)}${hex(best.b)}`
+  } catch {
+    return null
+  }
+}
+
+// ---------------------------------------------------------------- nouvelle session
+
+export function ContestNew() {
+  useContestTheme()
+  const [title, setTitle] = useState('Nejmatou Lakoum')
+  const [tables, setTables] = useState('10')
+  const [expected, setExpected] = useState('')
+  const [useDomain, setUseDomain] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [made, setMade] = useState<{ id: string; key: string } | null>(null)
+  const known = knownSessions()
+
+  const create = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      const r = await contestApi.create({ title: title.trim() || 'Nejmatou Lakoum', tables: Number(tables) || 10, expected: Number(expected) || 0 })
+      rememberSession({ id: r.id, key: r.key, title })
+      if (useDomain) {
+        try {
+          await contestApi.update(r.id, r.key, { domains: ['nejmatoulakoum.ma'], ownerKeys: known.map((x) => x.key) })
+        } catch (err) {
+          setError(`Session créée, mais l’adresse n’a pas pu être prise : ${err instanceof Error ? err.message : err}`)
+        }
+      }
+      setMade(r)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    }
+    setBusy(false)
+  }
+
+  const remote = made ? `${location.origin}/v/${made.id}/pilote?k=${encodeURIComponent(made.key)}` : ''
+  return (
+    <div className="page contest-pilot">
+      <div className="page-header">
+        <span className="brand">Live</span>
+        <h1>Nouvelle session</h1>
+      </div>
+      {error && <p className="err">⚠️ {error}</p>}
+      {made ? (
+        <div className="card stack center">
+          <h2>✓ Session créée</h2>
+          <p>Scannez ce QR code avec votre téléphone : c’est votre télécommande.</p>
+          <div className="qr-white">
+            <QRCodeSVG value={remote} size={220} level="M" />
+          </div>
+          <a className="btn btn-primary btn-lg" href={remote}>
+            Ouvrir la télécommande →
+          </a>
+          <p className="muted">Gardez ce lien pour vous : il donne accès aux résultats.</p>
+        </div>
+      ) : (
+        <form className="card stack" onSubmit={create}>
+          <label className="stack">
+            <b>Nom de l’événement</b>
+            <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
+          </label>
+          <label className="stack">
+            <b>Nombre de studios (de tables)</b>
+            <input className="input" type="number" inputMode="numeric" min={2} max={30} value={tables} onChange={(e) => setTables(e.target.value)} />
+          </label>
+          <label className="stack">
+            <b>Nombre de participants</b>
+            <span className="muted">Pour le compteur de votes. Modifiable le jour J.</span>
+            <input className="input" type="number" inputMode="numeric" min={0} value={expected} onChange={(e) => setExpected(e.target.value)} placeholder="Ex. : 73" />
+          </label>
+          <label className="row">
+            <input type="checkbox" checked={useDomain} onChange={(e) => setUseDomain(e.target.checked)} /> nejmatoulakoum.ma ouvre cette session (la précédente n’y sera plus)
+          </label>
+          <button className="btn btn-primary btn-lg" disabled={busy}>
+            {busy ? '…' : 'Créer la session'}
+          </button>
+        </form>
+      )}
+      {known.length > 0 && (
+        <div className="card stack">
+          <h3>Sessions ouvertes sur cet appareil</h3>
+          {known.map((s) => (
+            <a key={s.id} className="btn" href={`/v/${s.id}/pilote?k=${encodeURIComponent(s.key)}`}>
+              {s.title} · {new Date(s.at).toLocaleDateString('fr-FR')}
+            </a>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -497,7 +848,7 @@ const PLACE: Record<number, string> = { 1: '1er', 2: '2e', 3: '3e' }
 /** un seul roulement de tambour, puis les 3 premiers apparaissent ensemble */
 const ROLL = 8000
 
-function Reveal({ data }: { data: ContestAdmin }) {
+function Reveal({ data }: { data: ContestScreenData }) {
   const res = data.results[data.screen.cat]
   const places = res ? placesOf(res.ranking) : []
   const order = [...places].reverse() // du 3e au 1er (ex æquo : une seule place pour plusieurs studios)
@@ -559,17 +910,32 @@ export function ContestScreen() {
   const { id = '' } = useParams()
   const [params] = useSearchParams()
   const key = params.get('k') ?? ''
-  // ?revele=0 : cette page révèle directement la catégorie 0 (raccourcis « Résultat » du bureau)
+  // ?revele=0 : cette page révèle directement la catégorie 0 (anciens raccourcis « Résultat » du bureau)
   const forced = params.get('revele')
-  const [polled] = usePoll(() => contestApi.admin(id, key), 1500, [id, key])
+  const [polled] = usePoll<ContestScreenData>(
+    () => (key && forced !== null ? contestApi.admin(id, key) : contestApi.screen(id)).then((d) => (syncClock(d.now), d)),
+    1000,
+    [id, key],
+  )
   useSound()
+  useShowMusic(polled)
   if (polled === undefined) return <div className="page"><span className="spinner" /></div>
   if (polled === null) return <div className="page"><p>Lien invalide.</p></div>
-  const data: ContestAdmin = forced !== null ? { ...polled, screen: { mode: 'reveal', cat: Number(forced) || 0 } } : polled
+  const data: ContestScreenData = forced !== null ? { ...polled, screen: { mode: 'reveal', cat: Number(forced) || 0 } } : polled
+  const mode = data.screen.mode
+
+  if (mode === 'slide' || mode === 'wheel' || mode === 'stage')
+    return (
+      <Canvas accent={data.accent}>
+        {mode === 'slide' && <Slide key={data.screen.step} id={data.screen.step ?? 'affiche'} d={data} />}
+        {mode === 'wheel' && <Wheel d={data} />}
+        {mode === 'stage' && <Stage d={data} />}
+      </Canvas>
+    )
 
   let body
-  if (data.screen.mode === 'reveal') body = <Reveal data={data} />
-  else if (data.screen.mode === 'podium')
+  if (mode === 'reveal') body = <Reveal data={data} />
+  else if (mode === 'podium')
     body = (
       <div className="contest-podium">
         {data.results.map((r) => {
@@ -591,7 +957,7 @@ export function ContestScreen() {
           {data.phase === 'wait' ? 'Le vote va bientôt ouvrir' : data.phase === 'open' ? 'À vos votes !' : 'Les votes sont clos'}
         </div>
         <div className="contest-huge">
-          {data.voters.length}
+          {data.votersCount}
           {data.expected > 0 && <span> / {data.expected}</span>}
         </div>
         <div className="muted contest-sub">votants</div>
@@ -600,8 +966,13 @@ export function ContestScreen() {
     )
 
   return (
-    <div className="stage contest-stage">
+    <div className="stage contest-stage" style={data.accent ? ({ '--nj-accent': data.accent } as CSSProperties) : undefined}>
       <div className="contest-marquee">{data.title}</div>
+      {data.logo && (
+        <div className="nj-logo nj-logo-fixed">
+          <img src={data.logo} alt="" />
+        </div>
+      )}
       <div className="stage-body">{body}</div>
     </div>
   )

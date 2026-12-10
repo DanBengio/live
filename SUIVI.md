@@ -1,6 +1,6 @@
 # Live — suivi du projet
 
-Dernière mise à jour : 4 décembre 2026.
+Dernière mise à jour : 10 décembre 2026.
 
 ## En une phrase
 
@@ -41,6 +41,8 @@ Application type Vevox / AhaSlides pour les ateliers de Dan : une page projetée
 - [ ] Suite possible, à décider avec Dan : export des résultats, connexion Google pour l'animateur, vrai module PowerPoint (option C, seulement si l'outil devient un produit).
 
 ## Prochaine action
+
+**Nejmatou Lakoum n°2 (15/12/2026, client Campezo)** : tout se pilote depuis la télécommande du téléphone, l'écran projeté suit. Construit et testé en local le 10/12, **à mettre en ligne** (git pull + Build + Run). Déroulé de la télécommande (12 étapes) : Ouverture (affiche trophée), Le concept, Les 3 trophées, Les consignes, Atelier (« Silence… on tourne ! »), **Les avant-premières** (roue qui tire au hasard un studio pas encore passé, puis chrono 3 min réglable avec pause, +30 s, gong à 0 et « Coupez ! » ; « Studio absent » le remet dans la roue), puis vote comme le 20/11 (ouvrir, clôturer, 3 révélations, palmarès). **Musique** : Dan envoie ses MP3 (télécommande → Musiques), choisit la musique de chaque étape, ▶️ Lancer / ⏹ Couper (fondu 2 s), option en boucle ; le son sort du PC de l'écran. **Logo du client** (Réglages) : affiché en bas à droite sur fond clair, couleur d'accent tirée du logo (bordeaux Campezo : roue, chrono, liserés), charte Nejmatou gardée. **Nouvelle session** : `/v/nouveau` (nom, nombre de studios, participants ; option « nejmatoulakoum.ma ouvre cette session », qui demande d'avoir ouvert la télécommande de la session précédente sur le même appareil) ; QR code de la télécommande à scanner. L'écran n'a plus besoin de clé : `/v/<id>/ecran`, et https://nejmatoulakoum.ma/ecran ouvre l'écran de la session en cours (résultats envoyés seulement au moment de leur révélation). Fichiers : `src/pages/ContestShow.tsx` (diapos, roue, chrono, musique), `src/pages/Contest.tsx`, `/api/contests/:id/screen` et `/media` dans `server/index.js` (fichiers dans `<données>/contest-media/`). Après la mise en ligne : Claude refait le raccourci « Écran Nejmatou Lakoum » vers nejmatoulakoum.ma/ecran (les 3 raccourcis « Résultat » ne servent plus). Ensuite Dan : créer la session, envoyer logo + musiques, taper les noms des studios, imprimer les QR codes.
 
 **Dan (Intelligence émotionnelle, 4/12)** : ✅ site à jour (vérifié), copies de Mounia Loulidi (cwuf75w4vx) et Tijania Birouk (utmdtkgvth) créées : leur lien habituel affiche les deux conférences. Reste : Dan leur renvoie leur lien pour télécharger et tester. « Lydie » inconnue dans l'espace ICF : à éclaircir. Mona Ahniche : ✅ 9/12, copie hqterngg1p sur la clé de sa page principale axis92ejeh (vérifié : son lien affiche les deux conférences).
 
@@ -124,6 +126,7 @@ Application type Vevox / AhaSlides pour les ateliers de Dan : une page projetée
 
 ## Journal
 
+- **10 décembre 2026** : Nejmatou Lakoum n°2 (Campezo, 15/12) : présentation complète sur la plateforme (diapos, roue des avant-premières, chrono avec gong, musique par étape, logo client, page « Nouvelle session »). Testé en local, à mettre en ligne.
 - **12 octobre 2026** : création de l'application, tests locaux avec le téléphone de Dan, abandon de Firebase, choix Infomaniak, création du site Node.js, dépôt GitHub, premier build lancé. Le soir : le site répond encore avec la page de maintenance Infomaniak, l'application n'est pas démarrée ; Build réussi, application arrêtée : Dan a cliqué Run, l'application s'arrête toute seule : `npm start` lancé en SSH fonctionne : le site répond bien (vérifié). Le problème vient du réglage de Run chez Infomaniak : Run relance la compilation au lieu de `npm start` (commande d'exécution à corriger). Corrigé par Dan : le site est en ligne.
 - **12 octobre 2026, nuit** : site en ligne et stable. Intégration PowerPoint (option B) codée et testée en local : code fixe, adresses par diapo, page « PowerPoint ».
 - **12 octobre 2026, nuit (suite)** : Dan envoie le deck « Recharge tes 3 batteries - ICF & Edvantis » (42 diapos) pour le relier à Live. On découvre que Web Viewer n'existe plus. Une liste de questions est proposée, en attente de validation.

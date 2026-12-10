@@ -136,3 +136,67 @@ export function cymbal(big = false) {
   src.start(t)
   src.stop(t + len + 0.1)
 }
+
+/** coup de gong (fin du chrono) */
+export function gong() {
+  const c = audio()
+  if (!c || !noise || c.state !== 'running') return
+  const t = c.currentTime + 0.02
+  const out = c.createGain()
+  out.gain.value = 0.55
+  out.connect(c.destination)
+  // partiels « inharmoniques » d'un gong, qui s'éteignent lentement
+  const parts: [number, number, number][] = [
+    [98, 1, 7],
+    [146, 0.7, 6],
+    [207, 0.55, 5],
+    [289, 0.4, 4],
+    [415, 0.3, 3],
+    [588, 0.18, 2.2],
+  ]
+  for (const [f, level, len] of parts) {
+    const o = c.createOscillator()
+    o.type = 'sine'
+    o.frequency.setValueAtTime(f * 1.01, t)
+    o.frequency.exponentialRampToValueAtTime(f, t + 1.5)
+    const g = c.createGain()
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(level, t + 0.02)
+    g.gain.exponentialRampToValueAtTime(0.001, t + len)
+    o.connect(g)
+    g.connect(out)
+    o.start(t)
+    o.stop(t + len + 0.1)
+  }
+  // frappe de la mailloche
+  const src = c.createBufferSource()
+  src.buffer = noise
+  const lp = c.createBiquadFilter()
+  lp.type = 'lowpass'
+  lp.frequency.value = 900
+  const ng = c.createGain()
+  ng.gain.setValueAtTime(0.6, t)
+  ng.gain.exponentialRampToValueAtTime(0.001, t + 0.4)
+  src.connect(lp)
+  lp.connect(ng)
+  ng.connect(out)
+  src.start(t, 0, 0.5)
+}
+
+/** petit « clic » de la roue qui passe d'une case à l'autre */
+export function tick(level = 0.35) {
+  const c = audio()
+  if (!c || c.state !== 'running') return
+  const t = c.currentTime + 0.005
+  const o = c.createOscillator()
+  o.type = 'square'
+  o.frequency.setValueAtTime(1800, t)
+  o.frequency.exponentialRampToValueAtTime(600, t + 0.03)
+  const g = c.createGain()
+  g.gain.setValueAtTime(level, t)
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.04)
+  o.connect(g)
+  g.connect(c.destination)
+  o.start(t)
+  o.stop(t + 0.05)
+}
