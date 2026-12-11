@@ -126,6 +126,7 @@ Application type Vevox / AhaSlides pour les ateliers de Dan : une page projetée
 
 ## Journal
 
+- **11 décembre 2026** : roll-up Nejmatou Lakoum 85 × 200 cm, réutilisable (sans logo client) : proposition 1 choisie par Dan (noir et or, faisceaux, trophée étoile, « Aujourd’hui, vous faites du cinéma », les 3 prix). PDF taille réelle « Roll-up Nejmatou Lakoum - FINAL (85x200).pdf » dans Téléchargements et sur le bureau.
 - **10 décembre 2026** : Nejmatou Lakoum n°2 (Campezo, 15/12) : présentation complète sur la plateforme (diapos, roue des avant-premières, chrono avec gong, musique par étape, logo client, page « Nouvelle session »). Testé en local, à mettre en ligne.
 - **12 octobre 2026** : création de l'application, tests locaux avec le téléphone de Dan, abandon de Firebase, choix Infomaniak, création du site Node.js, dépôt GitHub, premier build lancé. Le soir : le site répond encore avec la page de maintenance Infomaniak, l'application n'est pas démarrée ; Build réussi, application arrêtée : Dan a cliqué Run, l'application s'arrête toute seule : `npm start` lancé en SSH fonctionne : le site répond bien (vérifié). Le problème vient du réglage de Run chez Infomaniak : Run relance la compilation au lieu de `npm start` (commande d'exécution à corriger). Corrigé par Dan : le site est en ligne.
 - **12 octobre 2026, nuit** : site en ligne et stable. Intégration PowerPoint (option B) codée et testée en local : code fixe, adresses par diapo, page « PowerPoint ».
