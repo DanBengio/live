@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { QRCodeSVG } from 'qrcode.react'
+import { mountIdees } from './idees.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const arg = (name, fallback) => {
@@ -1165,6 +1166,9 @@ function createSpace(DATA_DIR) {
     save()
     res.json({ ok: true })
   })
+
+  // ---------- La Machine à idées (MetaBlob) : server/idees.js ----------
+  mountIdees(r, { db, save, str, num, uidOf })
 
   r.use('/api', (_req, res) => res.status(404).json({ error: 'Route inconnue' }))
 
