@@ -386,6 +386,7 @@ function DivergePanel({ data, act, left }: { data: HostState; act: (b: Record<st
         <div className="ix-card-mini">
           <div className="ix-card-fam">Carte · {data.card.label}</div>
           <div>{data.card.text}</div>
+          {data.card.hint && <div className="muted ix-small">{data.card.hint}</div>}
           <button className="btn btn-sm btn-ghost" onClick={() => act({ action: 'redraw' })}>
             🔄 Autre carte
           </button>
@@ -528,6 +529,7 @@ export function IdeesScreen() {
             <div className="ix-card">
               <div className="ix-card-fam">🃏 Carte de contrainte · {data.card.label}</div>
               <div className="ix-card-text">{data.card.text}</div>
+              {data.card.hint && <div className="ix-card-hint">{data.card.hint}</div>}
             </div>
           )}
           {data.phase === 'done' && <div className="ix-card"><div className="ix-card-text">Bravo ! {data.ideas.length} idées sur la table.</div></div>}
@@ -695,6 +697,7 @@ export function IdeesPhone() {
             <div className="ix-card phone-card">
               <div className="ix-card-fam">🃏 {s.card.label}</div>
               <div className="ix-card-text">{s.card.text}</div>
+              {s.card.hint && <div className="ix-card-hint">{s.card.hint}</div>}
             </div>
           )}
           {s.open ? (

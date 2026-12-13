@@ -9,43 +9,42 @@
 import crypto from 'node:crypto'
 
 export const FAMILIES = {
-  inversion: 'Inversion',
-  secteur: 'Emprunt à un autre secteur',
+  inversion: 'Faire l’inverse',
+  secteur: 'Copier un autre métier',
   extreme: 'Contrainte extrême',
   futur: 'Client du futur',
 }
 
-// Cartes de réserve (sans IA, ou si l'IA ne répond pas)
+// Cartes de réserve (sans IA, ou si l'IA ne répond pas) : [la question, ce qu'elle veut dire concrètement]
 const RESERVE = {
   inversion: [
-    'Et si on faisait exactement l’inverse de ce qu’on fait aujourd’hui ?',
-    'Et si le client faisait lui-même le travail à notre place ?',
-    'Et si on supprimait l’étape que tout le monde juge indispensable ?',
-    'Et si c’était gratuit ? Qui paierait, et pourquoi ?',
-    'Cherchez comment faire fuir les clients… puis retournez chaque idée.',
+    ['Et si on faisait le contraire de d’habitude ?', 'Prends une chose qu’on fait toujours pareil, et imagine l’inverse. Ex. : au lieu d’aller chercher les clients, ce sont eux qui viennent à nous.'],
+    ['Et si le client le faisait lui-même ?', 'Ex. : le client crée ou personnalise lui-même son produit, sur place ou en ligne.'],
+    ['Et si c’était gratuit pour le client ?', 'Qui paierait à sa place ? Un partenaire, un sponsor, une option payante ?'],
+    ['Comment être sûrs de tout rater ?', 'Donne les pires idées possibles. Puis retourne-les : leur contraire est souvent une bonne idée.'],
+    ['Et si on arrêtait une chose qu’on fait toujours ?', 'Un produit, une étape, une habitude : qu’est-ce qu’on gagnerait à ne plus le faire ?'],
   ],
   secteur: [
-    'Et si Glovo s’en occupait ?',
-    'Et si un parc d’attractions s’en occupait ?',
-    'Et si une compagnie aérienne low-cost s’en occupait ?',
-    'Et si un grand chef cuisinier s’en occupait ?',
-    'Et si un jeu vidéo s’en occupait ?',
-    'Et si Netflix s’en occupait ?',
+    ['Comment ferait Glovo ?', 'Commande en 2 clics, livré en 30 minutes, suivi en direct sur le téléphone. Qu’est-ce qu’on peut lui emprunter ?'],
+    ['Comment ferait un parc d’attractions ?', 'Il transforme l’attente en moment amusant et chaque visite en souvenir. Comment faire pareil chez nous ?'],
+    ['Comment ferait une compagnie aérienne low-cost ?', 'Un prix de base très bas, et chaque option se paie en plus. Ça donnerait quoi chez nous ?'],
+    ['Comment ferait un restaurant ?', 'Un menu du jour, une cuisine qu’on voit, des habitués qu’on connaît par leur prénom. Qu’est-ce qu’on peut copier ?'],
+    ['Comment ferait Netflix ?', 'Un abonnement mensuel et des suggestions selon ce qu’on aime. Est-ce que ça marcherait chez nous ?'],
+    ['Comment ferait Ikea ?', 'Le client voit tout dans un magasin-exposition, choisit, emporte et monte lui-même pour payer moins cher.'],
   ],
   extreme: [
-    'Budget divisé par 10.',
-    'Il faut que ce soit lancé demain matin.',
-    'Une seule personne pour tout faire.',
-    'Interdit d’utiliser un écran.',
-    'Ça doit marcher pour 100 fois plus de clients.',
-    'Tout doit tenir sur une seule page.',
+    ['Et avec 10 fois moins d’argent ?', 'Le budget est divisé par 10. Qu’est-ce qu’on fait quand même ?'],
+    ['Il faut commencer demain matin.', 'Qu’est-ce qu’on peut lancer tout de suite, sans rien acheter ni recruter ?'],
+    ['Une seule personne pour tout faire.', 'Comment s’organiser si on n’est qu’un ?'],
+    ['Et avec 100 fois plus de clients ?', 'Qu’est-ce qui ne tiendrait plus ? Comment faire pour que ça marche quand même ?'],
+    ['Sans téléphone ni ordinateur.', 'Interdit d’utiliser un écran : comment fait-on ?'],
   ],
   futur: [
-    'Ton client en 2030 : qu’attend-il de toi ?',
-    'Ton client a 20 ans et ne lâche jamais son téléphone.',
-    'Ton client n’a plus que 5 minutes à te consacrer.',
-    'En 2030, ton principal concurrent n’existe pas encore. Qui est-il ?',
-    'Ton client vit à l’autre bout du monde.',
+    ['Ton client en 2030', 'Qu’attendra-t-il de toi dans quelques années, qu’il ne demande pas encore aujourd’hui ?'],
+    ['Ton client a 20 ans.', 'Il vit sur son téléphone, Instagram et TikTok. Comment lui donner envie ?'],
+    ['Ton client est très pressé.', 'Il n’a que 5 minutes à te consacrer. Que lui proposes-tu ?'],
+    ['Ton client habite loin.', 'Il ne peut jamais venir sur place. Comment le servir quand même ?'],
+    ['Ton futur concurrent', 'Une nouvelle entreprise arrive en 2030 et te prend tes clients. Que fait-elle de mieux que toi ?'],
   ],
 }
 
@@ -61,6 +60,7 @@ const GRACE = 5000 // une idée tapée juste avant le gong est acceptée
 
 export function mountIdees(r, { db, save, str, num, uidOf }) {
   db.ateliers ??= {}
+  for (const a of Object.values(db.ateliers)) for (const c of a.cards ?? []) c.label = FAMILIES[c.family] ?? c.label
   const newKey = () => crypto.randomBytes(12).toString('base64url')
   const freeCode = () => {
     const used = new Set(Object.values(db.ateliers).map((a) => a.code))
@@ -98,10 +98,10 @@ export function mountIdees(r, { db, save, str, num, uidOf }) {
     // familles à tour de rôle, sans répéter une carte déjà tirée
     const family = fams[(a.round - 1 + fams.length) % fams.length]
     const seen = new Set(a.cards.map((c) => c.text))
-    const pool = RESERVE[family].filter((t) => !seen.has(t))
+    const pool = RESERVE[family].filter(([t]) => !seen.has(t))
     const list = pool.length ? pool : RESERVE[family]
-    const text = list[crypto.randomInt(list.length)]
-    const card = { round: a.round, family, label: FAMILIES[family], text, source: 'reserve' }
+    const [text, hint] = list[crypto.randomInt(list.length)]
+    const card = { round: a.round, family, label: FAMILIES[family], text, hint, source: 'reserve' }
     a.cards = a.cards.filter((c) => c.round !== a.round)
     a.cards.push(card)
     return card

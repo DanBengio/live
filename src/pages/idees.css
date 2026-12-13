@@ -537,3 +537,9 @@ body.ix-screen-body {
   text-align: center;
   letter-spacing: 0.2em;
 }
+.ix-card-hint {
+  margin-top: 4px;
+  font-size: 0.85em;
+  color: #4a4f4c;
+  line-height: 1.3;
+}

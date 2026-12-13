@@ -12,6 +12,8 @@ export interface Card {
   family: string
   label: string
   text: string
+  /** ce que la carte veut dire concrètement */
+  hint?: string
   source: string
 }
 export interface Idea {

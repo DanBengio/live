@@ -128,6 +128,7 @@ Application type Vevox / AhaSlides pour les ateliers de Dan : une page projetée
 
 ## Journal
 
+- **13 décembre 2026** : cartes de contrainte jugées incompréhensibles par Dan (« et si un grand chef s'en occupait ??? ») : réécrites en langage simple, chacune avec une ligne d'explication et un exemple ; familles renommées (Faire l'inverse, Copier un autre métier, Contrainte extrême, Client du futur). Avec l'IA, les cartes devront être adaptées au défi et aussi claires.
 - **13 décembre 2026** : Machine à idées, étapes 1 et 2 construites et testées en local (sans IA).
 - **13 décembre 2026** : brief « Machine à idées » (MetaBlob). Outil Live relu : participants sans compte, temps réel par relecture chaque seconde ; on le réutilise. Décisions : espace MetaBlob dans Live, export Excel, API Anthropic acceptée (exception).
 - **11 décembre 2026** : roll-up Nejmatou Lakoum 85 × 200 cm, réutilisable (sans logo client) : proposition 1 choisie par Dan (noir et or, faisceaux, trophée étoile, « Aujourd’hui, vous faites du cinéma », les 3 prix, 3 étoiles en bas ; ni logo client ni MetaBlob, car l’animation peut être sous-traitée). PDF taille réelle « Roll-up Nejmatou Lakoum - FINAL (85x200).pdf » dans Téléchargements et sur le bureau.
