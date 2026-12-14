@@ -38,7 +38,7 @@ export interface ShowState {
   timer: { duration: number; endsAt: number | null; left: number }
   music: { track: string | null; playing: boolean; loop: boolean; nonce: number; startAt?: number; entrance?: boolean }
   /** musique jouée à chaque studio tiré par la roue */
-  entranceTrack: string | null
+  entranceTracks: string[]
   tracks: Track[]
   stepMusic: Record<string, string>
   logo: string | null

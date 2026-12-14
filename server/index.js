@@ -907,6 +907,8 @@ function createSpace(DATA_DIR) {
   const MEDIA = path.join(DATA_DIR, 'contest-media')
   const mediaFile = (c, name) => path.join(MEDIA, c.id.replace(/[^\w-]/g, ''), name.replace(/[^\w.-]/g, ''))
   const studiosOf = (c) => Array.from({ length: c.tables }, (_, i) => ({ table: i + 1, name: studioName(c, i + 1) }))
+  // musiques d'entrée des studios : elles alternent d'un studio à l'autre
+  const entranceOf = (c) => (c.entranceTracks ?? (c.entranceTrack ? [c.entranceTrack] : [])).filter((id) => c.tracks.some((x) => x.id === id))
   const showOf = (c) => ({
     presented: c.show.presented,
     wheel: c.show.wheel,
@@ -914,7 +916,7 @@ function createSpace(DATA_DIR) {
     music: c.music,
     tracks: c.tracks,
     stepMusic: c.stepMusic,
-    entranceTrack: c.entranceTrack ?? null,
+    entranceTracks: entranceOf(c),
     logo: c.logo ? `/api/contests/${c.id}/media/${c.logo.file}?v=${c.logo.at}` : null,
     accent: c.accent ?? null,
     hook: c.hook ?? '',
@@ -1113,8 +1115,12 @@ function createSpace(DATA_DIR) {
       sh.timer = { ...sh.timer, endsAt: null, left: sh.timer.duration }
       c.screen = { mode: 'wheel', cat: 0, step: 'scene' }
       // musique d'entrée du studio : démarre quand la roue s'arrête (7 s), en boucle jusqu'au chrono
-      if (c.entranceTrack && c.tracks.some((x) => x.id === c.entranceTrack))
-        c.music = { track: c.entranceTrack, playing: true, loop: true, nonce: c.music.nonce + 1, startAt: now + 7000, entrance: true }
+      const list = entranceOf(c)
+      if (list.length) {
+        const track = list[(c.entranceIdx ?? 0) % list.length]
+        c.entranceIdx = ((c.entranceIdx ?? 0) + 1) % list.length
+        c.music = { track, playing: true, loop: true, nonce: c.music.nonce + 1, startAt: now + 7000, entrance: true }
+      }
     }
     // studio absent : il retourne dans la roue
     if (b.undoSpin === true && sh.wheel.target) {
@@ -1150,7 +1156,11 @@ function createSpace(DATA_DIR) {
         if (tr) c.music = { track: tr.id, playing: true, loop: !!b.music.loop, nonce: m.nonce + 1 }
       } else if (b.music.stop) c.music = { ...m, playing: false, nonce: m.nonce + 1 }
     }
-    if (b.entranceTrack !== undefined) c.entranceTrack = c.tracks.some((x) => x.id === b.entranceTrack) ? b.entranceTrack : null
+    if (Array.isArray(b.entranceTracks)) {
+      c.entranceTracks = b.entranceTracks.filter((id) => c.tracks.some((x) => x.id === id)).slice(0, 30)
+      c.entranceIdx = 0
+      delete c.entranceTrack
+    }
     if (b.stepMusic && typeof b.stepMusic === 'object')
       for (const [st, tr] of Object.entries(b.stepMusic)) {
         if (tr && c.tracks.some((x) => x.id === tr)) c.stepMusic[str(st, 30)] = tr
@@ -1162,7 +1172,8 @@ function createSpace(DATA_DIR) {
         fs.rmSync(mediaFile(c, tr.file), { force: true })
         c.tracks = c.tracks.filter((x) => x !== tr)
         for (const [st, id] of Object.entries(c.stepMusic)) if (id === tr.id) delete c.stepMusic[st]
-        if (c.entranceTrack === tr.id) c.entranceTrack = null
+        if (c.entranceTracks) c.entranceTracks = c.entranceTracks.filter((id) => id !== tr.id)
+        if (c.entranceTrack === tr.id) delete c.entranceTrack
         if (c.music.track === tr.id) c.music = { ...c.music, playing: false, nonce: c.music.nonce + 1 }
       }
     }
