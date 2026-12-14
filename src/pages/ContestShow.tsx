@@ -79,6 +79,7 @@ export function useShowMusic(d: ContestScreenData | null | undefined) {
   const audio = useRef<HTMLAudioElement | null>(null)
   const last = useRef<number | null>(null)
   const fade = useRef<ReturnType<typeof setInterval>>()
+  const later = useRef<ReturnType<typeof setTimeout>>()
   useEffect(() => {
     const a = new Audio()
     a.preload = 'auto'
@@ -102,14 +103,24 @@ export function useShowMusic(d: ContestScreenData | null | undefined) {
     const first = last.current === null
     last.current = nonce
     clearInterval(fade.current)
+    clearTimeout(later.current)
     const m = d.music
     const tr = d.tracks.find((t) => t.id === m.track)
     if (m.playing && tr) {
       a.src = mediaUrl(d.id, tr.file)
       a.loop = m.loop
       a.volume = 1
-      a.dataset.want = '1'
-      a.play().catch(() => {})
+      const go = () => {
+        a.dataset.want = '1'
+        a.play().catch(() => {})
+      }
+      // musique d'entrée : attend que la roue s'arrête
+      const wait = m.startAt ? m.startAt - serverNow() : 0
+      if (wait > 0) {
+        a.dataset.want = '0'
+        a.pause()
+        later.current = setTimeout(go, wait)
+      } else go()
     } else if (!first) {
       // arrêt en douceur (2 s)
       a.dataset.want = '0'

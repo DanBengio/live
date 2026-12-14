@@ -561,6 +561,18 @@ export function ContestPilot() {
         </summary>
         <div className="stack" style={{ marginTop: 12 }}>
           <p className="muted">Envoyez vos fichiers MP3. Choisissez ensuite la musique de chaque étape, en haut, et lancez-la quand vous voulez.</p>
+          <label className="stack contest-brand">
+            <b>🎬 Musique d’entrée des studios</b>
+            <span className="muted">Se lance toute seule quand la roue s’arrête, s’efface quand vous lancez le chrono.</span>
+            <select className="input" value={data.entranceTrack ?? ''} onChange={(e) => update({ entranceTrack: e.target.value || null })}>
+              <option value="">— Aucune —</option>
+              {data.tracks.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <input ref={fileInput} type="file" accept="audio/*,.mp3,.m4a,.wav" multiple hidden onChange={(e) => upload(e.target.files, 'track').then(() => (e.target.value = ''))} />
           <button className="btn btn-primary" disabled={!!uploading} onClick={() => fileInput.current?.click()}>
             {uploading ? `Envoi de ${uploading}…` : '⬆️ Ajouter des musiques (MP3)'}
