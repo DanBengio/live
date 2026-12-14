@@ -274,6 +274,7 @@ export function Slide({ id, d }: { id: string; d: ContestScreenData }) {
       <div className="nj-slide">
         <p className="nj-eyebrow">Nejmatou Lakoum · votre mission</p>
         <h1 className="nj-h1">Votre studio, votre film</h1>
+        {d.hook && <p className="nj-hook">{d.hook}</p>}
         <p className="nj-lead">Imaginez ensemble le film que votre équipe pourrait réaliser…</p>
         <div className="nj-grid">
           {MISSION.map(([t, h], i) => (

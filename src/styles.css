@@ -1868,6 +1868,18 @@ body.contest-body {
   text-transform: uppercase;
   margin: 0 0 40px;
 }
+.nj-hook {
+  position: relative;
+  font-family: var(--nj-font);
+  font-size: 56px;
+  font-weight: 600;
+  color: var(--nj-gold);
+  margin: -24px 0 28px;
+}
+.nj-hook + .nj-lead {
+  margin-top: -18px;
+  font-size: 30px;
+}
 .nj-lead {
   position: relative;
   font-size: 36px;
@@ -2231,4 +2243,18 @@ body.contest-body {
   padding: 16px;
   border-radius: 12px;
   margin: 0 auto;
+}
+/* avec une accroche, la slide des consignes se resserre pour garder la phrase du bas libre */
+.nj-slide:has(.nj-hook) {
+  padding-top: 90px;
+}
+.nj-slide:has(.nj-hook) .nj-h1 {
+  font-size: 92px;
+  margin-bottom: 34px;
+}
+.nj-slide:has(.nj-hook) .nj-card {
+  padding: 22px 30px;
+}
+.nj-slide:has(.nj-hook) .nj-foot {
+  bottom: 48px;
 }

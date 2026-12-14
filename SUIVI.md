@@ -128,6 +128,7 @@ Application type Vevox / AhaSlides pour les ateliers de Dan : une page projetée
 
 ## Journal
 
+- **14 décembre 2026** : slide des consignes : accroche réglable par session (télécommande → Réglages → « Accroche de la slide des consignes », ex. « Si Campezo 2026 était un film… »), affichée en or sous le titre. Testé en local, **à mettre en ligne** (git pull + Build + Run) avant le 15/12, puis Dan tape l'accroche dans sa télécommande.
 - **13 décembre 2026** : cartes de contrainte jugées incompréhensibles par Dan (« et si un grand chef s'en occupait ??? ») : réécrites en langage simple, chacune avec une ligne d'explication et un exemple ; familles renommées (Faire l'inverse, Copier un autre métier, Contrainte extrême, Client du futur). Avec l'IA, les cartes devront être adaptées au défi et aussi claires.
 - **13 décembre 2026** : Machine à idées, étapes 1 et 2 construites et testées en local (sans IA).
 - **13 décembre 2026** : brief « Machine à idées » (MetaBlob). Outil Live relu : participants sans compte, temps réel par relecture chaque seconde ; on le réutilise. Décisions : espace MetaBlob dans Live, export Excel, API Anthropic acceptée (exception).

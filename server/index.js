@@ -916,6 +916,7 @@ function createSpace(DATA_DIR) {
     stepMusic: c.stepMusic,
     logo: c.logo ? `/api/contests/${c.id}/media/${c.logo.file}?v=${c.logo.at}` : null,
     accent: c.accent ?? null,
+    hook: c.hook ?? '',
     now: Date.now(),
   })
   // l'écran projeté sans clé : les résultats n'y apparaissent qu'au moment de leur révélation
@@ -1156,6 +1157,7 @@ function createSpace(DATA_DIR) {
         if (c.music.track === tr.id) c.music = { ...c.music, playing: false, nonce: c.music.nonce + 1 }
       }
     }
+    if (b.hook !== undefined) c.hook = str(b.hook, 120).trim()
     if (b.accent !== undefined) c.accent = /^#[0-9a-f]{6}$/i.test(b.accent) ? b.accent : null
     if (b.removeLogo === true && c.logo) {
       fs.rmSync(mediaFile(c, c.logo.file), { force: true })

@@ -41,6 +41,8 @@ export interface ShowState {
   stepMusic: Record<string, string>
   logo: string | null
   accent: string | null
+  /** accroche de la slide des consignes (ex. « Si Campezo 2026 était un film… ») */
+  hook: string
   /** heure du serveur, pour caler le chrono */
   now: number
 }

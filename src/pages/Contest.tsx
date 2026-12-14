@@ -647,6 +647,8 @@ export function ContestPilot() {
             </select>
           </div>
 
+          <HookField value={data.hook ?? ''} onSave={(hook) => update({ hook })} />
+
           <div className="stack contest-brand">
             <b>Logo du client</b>
             {data.logo ? (
@@ -701,6 +703,33 @@ export function ContestPilot() {
         </div>
       </details>
     </div>
+  )
+}
+
+/** l'accroche de la slide des consignes, propre à chaque session */
+function HookField({ value, onSave }: { value: string; onSave: (v: string) => Promise<unknown> }) {
+  const [draft, setDraft] = useState(value)
+  const [ok, setOk] = useState(false)
+  useEffect(() => setDraft(value), [value])
+  return (
+    <form
+      className="stack contest-brand"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        await onSave(draft.trim())
+        setOk(true)
+        setTimeout(() => setOk(false), 2000)
+      }}
+    >
+      <b>Accroche de la slide des consignes</b>
+      <input className="input" value={draft} maxLength={120} onChange={(e) => setDraft(e.target.value)} placeholder="Ex. : Si Campezo 2026 était un film…" />
+      <div className="row">
+        <button className="btn btn-primary btn-sm" disabled={draft.trim() === value}>
+          Enregistrer
+        </button>
+        {ok && <span className="muted">✓ Enregistré</span>}
+      </div>
+    </form>
   )
 }
 
