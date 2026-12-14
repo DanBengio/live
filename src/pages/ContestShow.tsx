@@ -80,6 +80,9 @@ export function useShowMusic(d: ContestScreenData | null | undefined) {
   const last = useRef<number | null>(null)
   const fade = useRef<ReturnType<typeof setInterval>>()
   const later = useRef<ReturnType<typeof setTimeout>>()
+  // musiques d'entrée : on reprend là où elles s'étaient arrêtées au studio précédent
+  const resumeAt = useRef<Record<string, number>>({})
+  const playingEntrance = useRef<string | null>(null)
   useEffect(() => {
     const a = new Audio()
     a.preload = 'auto'
@@ -104,12 +107,26 @@ export function useShowMusic(d: ContestScreenData | null | undefined) {
     last.current = nonce
     clearInterval(fade.current)
     clearTimeout(later.current)
+    if (playingEntrance.current) resumeAt.current[playingEntrance.current] = a.currentTime
+    playingEntrance.current = null
     const m = d.music
     const tr = d.tracks.find((t) => t.id === m.track)
     if (m.playing && tr) {
-      a.src = mediaUrl(d.id, tr.file)
+      const url = mediaUrl(d.id, tr.file)
+      if (!a.src.endsWith(url)) a.src = url
       a.loop = m.loop
       a.volume = 1
+      const pos = m.entrance ? (resumeAt.current[tr.id] ?? 0) : 0
+      if (m.entrance) playingEntrance.current = tr.id
+      const seek = () => {
+        try {
+          a.currentTime = pos
+        } catch {
+          /* pas encore prêt */
+        }
+      }
+      if (a.readyState >= 1) seek()
+      else a.addEventListener('loadedmetadata', seek, { once: true })
       const go = () => {
         a.dataset.want = '1'
         a.play().catch(() => {})
