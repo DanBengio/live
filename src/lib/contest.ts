@@ -45,6 +45,9 @@ export interface ShowState {
   accent: string | null
   /** accroche de la slide des consignes (ex. « Si Campezo 2026 était un film… ») */
   hook: string
+  hookAr: string
+  /** traduction en arabe sous les textes de l'écran */
+  arabic: boolean
   /** heure du serveur, pour caler le chrono */
   now: number
 }

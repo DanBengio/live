@@ -920,6 +920,8 @@ function createSpace(DATA_DIR) {
     logo: c.logo ? `/api/contests/${c.id}/media/${c.logo.file}?v=${c.logo.at}` : null,
     accent: c.accent ?? null,
     hook: c.hook ?? '',
+    hookAr: c.hookAr ?? '',
+    arabic: !!c.arabic,
     now: Date.now(),
   })
   // l'écran projeté sans clé : les résultats n'y apparaissent qu'au moment de leur révélation
@@ -1178,6 +1180,8 @@ function createSpace(DATA_DIR) {
       }
     }
     if (b.hook !== undefined) c.hook = str(b.hook, 120).trim()
+    if (b.hookAr !== undefined) c.hookAr = str(b.hookAr, 120).trim()
+    if (b.arabic !== undefined) c.arabic = !!b.arabic
     if (b.accent !== undefined) c.accent = /^#[0-9a-f]{6}$/i.test(b.accent) ? b.accent : null
     if (b.removeLogo === true && c.logo) {
       fs.rmSync(mediaFile(c, c.logo.file), { force: true })

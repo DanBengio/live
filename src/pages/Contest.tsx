@@ -671,7 +671,21 @@ export function ContestPilot() {
             </select>
           </div>
 
+          <label className="row contest-brand">
+            <input type="checkbox" checked={!!data.arabic} onChange={(e) => update({ arabic: e.target.checked })} />
+            <b>Afficher la traduction en arabe sur l’écran</b>
+          </label>
+
           <HookField value={data.hook ?? ''} onSave={(hook) => update({ hook })} />
+          {data.arabic && (
+            <HookField
+              value={data.hookAr ?? ''}
+              onSave={(hookAr) => update({ hookAr })}
+              label="Accroche en arabe"
+              placeholder="لو كانت كامبيزو 2026 فيلمًا…"
+              rtl
+            />
+          )}
 
           <div className="stack contest-brand">
             <b>Logo du client</b>
@@ -731,7 +745,19 @@ export function ContestPilot() {
 }
 
 /** l'accroche de la slide des consignes, propre à chaque session */
-function HookField({ value, onSave }: { value: string; onSave: (v: string) => Promise<unknown> }) {
+function HookField({
+  value,
+  onSave,
+  label = 'Accroche de la slide des consignes',
+  placeholder = 'Ex. : Si Campezo 2026 était un film…',
+  rtl = false,
+}: {
+  value: string
+  onSave: (v: string) => Promise<unknown>
+  label?: string
+  placeholder?: string
+  rtl?: boolean
+}) {
   const [draft, setDraft] = useState(value)
   const [ok, setOk] = useState(false)
   useEffect(() => setDraft(value), [value])
@@ -745,8 +771,8 @@ function HookField({ value, onSave }: { value: string; onSave: (v: string) => Pr
         setTimeout(() => setOk(false), 2000)
       }}
     >
-      <b>Accroche de la slide des consignes</b>
-      <input className="input" value={draft} maxLength={120} onChange={(e) => setDraft(e.target.value)} placeholder="Ex. : Si Campezo 2026 était un film…" />
+      <b>{label}</b>
+      <input className="input" dir={rtl ? 'rtl' : undefined} value={draft} maxLength={120} onChange={(e) => setDraft(e.target.value)} placeholder={placeholder} />
       <div className="row">
         <button className="btn btn-primary btn-sm" disabled={draft.trim() === value}>
           Enregistrer

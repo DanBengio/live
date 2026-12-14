@@ -2258,3 +2258,44 @@ body.contest-body {
 .nj-slide:has(.nj-hook) .nj-foot {
   bottom: 48px;
 }
+
+/* traduction arabe sous les textes de l'écran */
+.nj-ar {
+  display: block;
+  font-family: 'Noto Naskh Arabic', 'Amiri', 'Segoe UI', 'Arial', sans-serif;
+  font-style: normal;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--nj-gold);
+  font-size: 0.62em;
+  line-height: 1.35;
+  margin-top: 6px;
+}
+.nj-ar-h1 { font-size: 0.5em; margin-top: 10px; }
+.nj-ar-inline { font-size: 0.55em; }
+.nj-h1 .nj-ar-inline { font-size: 0.42em; margin-top: 4px; }
+.nj-ar-title { font-size: 64px; margin: -10px 0 24px; }
+.nj-ar-awards, .nj-ar-eyebrow { font-size: 34px; }
+.nj-ar-prize { font-size: 30px; margin-top: 8px; }
+.nj-ar-card { font-size: 30px; margin-top: 6px; }
+.nj-ar-called { font-size: 40px; margin-top: 4px; }
+.nj-ar-over { font-size: 0.4em; }
+.nj-step-text { display: block; }
+.nj-eyebrow-center { text-align: center; margin-bottom: 6px; }
+/* avec l'arabe, les slides se resserrent pour tout garder à l'écran */
+.nj-slide:has(.nj-ar) { padding-top: 80px; }
+.nj-slide:has(.nj-ar) .nj-h1 { font-size: 88px; margin-bottom: 26px; }
+.nj-slide:has(.nj-ar) .nj-steps { gap: 18px; }
+.nj-slide:has(.nj-ar) .nj-step { font-size: 44px; padding: 14px 40px; }
+.nj-slide:has(.nj-ar) .nj-step .nj-ar { font-size: 32px; margin-top: 2px; }
+.nj-slide:has(.nj-ar) .nj-hook { margin: -14px 0 14px; font-size: 48px; }
+.nj-slide:has(.nj-ar) .nj-lead { font-size: 30px; }
+.nj-slide:has(.nj-ar) .nj-card { padding: 16px 28px; }
+.nj-slide:has(.nj-ar) .nj-card h3 { margin-bottom: 0; }
+.nj-slide:has(.nj-ar) .nj-foot { bottom: 64px; }
+.nj-slide:has(.nj-ar) .nj-foot .nj-ar { font-size: 0.85em; margin-top: 2px; }
+.nj-slide .nj-ar { text-align: left; }
+.nj-center .nj-ar, .nj-prize .nj-ar, .nj-called .nj-ar, .nj-clock-text .nj-ar { text-align: center; }
+.nj-hook .nj-ar-inline { font-size: 38px; margin-top: 0; }
+.nj-lead .nj-ar-inline { font-size: 28px; margin-top: 0; }

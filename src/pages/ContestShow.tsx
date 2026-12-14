@@ -22,6 +22,7 @@ export const SLIDES: { id: string; label: string; screen: string }[] = [
   { id: 'prix', label: 'Les 3 trophées', screen: 'scénario, ambiance, affiche' },
   { id: 'mission', label: 'Les consignes', screen: 'votre studio, votre film' },
   { id: 'atelier', label: 'Atelier', screen: '« Silence… on tourne ! »' },
+  { id: 'ceremonie', label: 'Cérémonie des Nejma', screen: 'annonce de la 2e partie' },
 ]
 export function showSteps(cats: { label: string }[]): ShowStep[] {
   return [
@@ -238,16 +239,30 @@ const Beams = () => (
 // ---------------------------------------------------------------- diapos
 
 const MISSION = [
-  ['Le nom du studio', 'Votre maison de production'],
-  ['Le titre du film', 'Celui qu’on lira en haut de l’affiche'],
-  ['Le genre', 'Comédie, thriller, aventure, drame, science-fiction…'],
-  ['Le synopsis', 'L’histoire en 3 ou 4 phrases'],
-  ['La tagline', 'La phrase choc qui donne envie de voir le film'],
-  ['L’affiche', 'Une affiche qui représente votre groupe'],
+  ['Le nom du studio', 'Votre maison de production', 'اسم الاستوديو'],
+  ['Le titre du film', 'Celui qu’on lira en haut de l’affiche', 'عنوان الفيلم'],
+  ['Le genre', 'Comédie, thriller, aventure, drame, science-fiction…', 'نوع الفيلم'],
+  ['Le synopsis', 'L’histoire en 3 ou 4 phrases', 'ملخّص القصة'],
+  ['La tagline', 'La phrase choc qui donne envie de voir le film', 'العبارة الترويجية'],
+  ['L’affiche', 'Une affiche qui représente votre groupe', 'الملصق'],
 ]
+/** les prix en arabe (par identifiant de catégorie) */
+const CAT_AR: Record<string, string> = { scenario: 'أفضل سيناريو', ambiance: 'أفضل أجواء', affiche: 'أفضل ملصق' }
+const catAr = (c: { id: string; label: string }) => CAT_AR[c.id] ?? ''
+
+/** une ligne en arabe sous le texte français, si la session l'a activée */
+export function Ar({ d, children, className = '' }: { d: { arabic?: boolean }; children: ReactNode; className?: string }) {
+  if (!d.arabic || !children) return null
+  return (
+    <span className={`nj-ar ${className}`} dir="rtl" lang="ar">
+      {children}
+    </span>
+  )
+}
 
 export function Slide({ id, d }: { id: string; d: ContestScreenData }) {
   const cats = d.results
+  const mins = Math.round(d.timer.duration / 60000)
   let body: ReactNode
   if (id === 'affiche')
     body = (
@@ -257,6 +272,7 @@ export function Slide({ id, d }: { id: string; d: ContestScreenData }) {
           <Trophy />
           <h1 className="nj-title">Nejmatou Lakoum</h1>
           <p className="nj-awards">{cats.map((c) => c.label).join(' · ')}</p>
+          <Ar d={d} className="nj-ar-awards">{cats.map(catAr).join(' · ')}</Ar>
         </div>
       </div>
     )
@@ -264,18 +280,24 @@ export function Slide({ id, d }: { id: string; d: ContestScreenData }) {
     body = (
       <div className="nj-slide">
         <p className="nj-eyebrow">Nejmatou Lakoum · le concept</p>
-        <h1 className="nj-h1">Aujourd’hui, vous faites du cinéma</h1>
+        <h1 className="nj-h1">
+          Aujourd’hui, vous faites du cinéma
+          <Ar d={d} className="nj-ar-h1">اليوم، أنتم صُنّاع السينما</Ar>
+        </h1>
         <div className="nj-steps">
           {[
-            ['🎬', 'Chaque table devient un studio de cinéma'],
-            ['🎞️', 'Vous imaginez votre film et créez son affiche'],
-            ['🎤', `Chaque studio présente son film sur scène : ${minutes(d.timer.duration)}`],
-            ['🏆', 'Tout le monde vote, et on remet les trophées'],
-          ].map(([e, t], i) => (
+            ['🎬', 'Chaque table devient un studio de cinéma', 'كل طاولة تصبح استوديو سينمائيًا'],
+            ['🎞️', 'Vous imaginez votre film et créez son affiche', 'تتخيّلون فيلمكم وتصمّمون ملصقه'],
+            ['🎤', `Chaque studio présente son film sur scène : ${minutes(d.timer.duration)}`, `كل استوديو يقدّم فيلمه على المنصّة: ${mins} ${mins > 2 && mins < 11 ? 'دقائق' : 'دقيقة'}`],
+            ['🏆', 'Tout le monde vote, et on remet les trophées', 'الجميع يصوّت، ثم نسلّم الجوائز'],
+          ].map(([e, t, ar], i) => (
             <div key={i} className="nj-step" style={{ '--i': i } as CSSProperties}>
               <span className="nj-step-num">{i + 1}</span>
               <span className="nj-step-emoji">{e}</span>
-              <span>{t}</span>
+              <span className="nj-step-text">
+                {t}
+                <Ar d={d}>{ar}</Ar>
+              </span>
             </div>
           ))}
         </div>
@@ -285,35 +307,71 @@ export function Slide({ id, d }: { id: string; d: ContestScreenData }) {
     body = (
       <div className="nj-slide">
         <p className="nj-eyebrow">Nejmatou Lakoum · les trophées</p>
-        <h1 className="nj-h1">{cats.length} trophées à gagner</h1>
+        <h1 className="nj-h1">
+          {cats.length} trophées à gagner
+          <Ar d={d} className="nj-ar-h1">{cats.length} جوائز في انتظاركم</Ar>
+        </h1>
         <div className="nj-prizes">
           {cats.map((c, i) => (
             <div key={c.id} className="nj-prize" style={{ '--i': i } as CSSProperties}>
               <Trophy size={150} />
               <div className="nj-prize-label">{c.label}</div>
+              <Ar d={d} className="nj-ar-prize">{catAr(c)}</Ar>
             </div>
           ))}
         </div>
-        <p className="nj-foot">🗳️ Chacun vote avec son téléphone… mais jamais pour son propre studio !</p>
+        <p className="nj-foot">
+          🗳️ Chacun vote avec son téléphone… mais jamais pour son propre studio !
+          <Ar d={d}>كلٌّ يصوّت بهاتفه… لكن ليس لاستوديو فريقه أبدًا!</Ar>
+        </p>
       </div>
     )
   else if (id === 'mission')
     body = (
       <div className="nj-slide">
         <p className="nj-eyebrow">Nejmatou Lakoum · votre mission</p>
-        <h1 className="nj-h1">Votre studio, votre film</h1>
-        {d.hook && <p className="nj-hook">{d.hook}</p>}
-        <p className="nj-lead">Imaginez ensemble le film que votre équipe pourrait réaliser…</p>
+        <h1 className="nj-h1">
+          Votre studio, votre film
+          {d.arabic && <span className="nj-ar nj-ar-inline" dir="rtl" lang="ar">استوديوكم، فيلمكم</span>}
+        </h1>
+        {d.hook && (
+          <p className="nj-hook">
+            {d.hook}
+            {d.hookAr && <span className="nj-ar nj-ar-inline" dir="rtl" lang="ar">{d.arabic ? d.hookAr : ''}</span>}
+          </p>
+        )}
+        <p className="nj-lead">
+          Imaginez ensemble le film que votre équipe pourrait réaliser…
+          {d.arabic && <span className="nj-ar nj-ar-inline" dir="rtl" lang="ar">تخيّلوا معًا الفيلم الذي يمكن لفريقكم أن يصنعه…</span>}
+        </p>
         <div className="nj-grid">
-          {MISSION.map(([t, h], i) => (
+          {MISSION.map(([t, h, ar], i) => (
             <div key={t} className={`nj-card${i === 5 ? ' poster' : ''}`} style={{ '--i': i } as CSSProperties}>
               <p className="nj-num">{String(i + 1).padStart(2, '0')}</p>
               <h3>{t}</h3>
-              <p className="nj-hint">{h}</p>
+              {d.arabic ? <Ar d={d} className="nj-ar-card">{ar}</Ar> : <p className="nj-hint">{h}</p>}
             </div>
           ))}
         </div>
-        <p className="nj-foot">🏆 À la fin, vote pour {cats.map((c) => c.label.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' et $1')}.</p>
+        <p className="nj-foot">
+          🏆 À la fin, vote pour {cats.map((c) => c.label.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' et $1')}.
+          {d.arabic && <span className="nj-ar nj-ar-inline" dir="rtl" lang="ar">في النهاية، صوّتوا لـ{cats.map(catAr).join(' و')}</span>}
+        </p>
+      </div>
+    )
+  else if (id === 'ceremonie')
+    body = (
+      <div className="nj-slide nj-affiche">
+        <Beams />
+        <div className="nj-center">
+          <p className="nj-eyebrow nj-eyebrow-center">Deuxième partie</p>
+          <Ar d={d} className="nj-ar-eyebrow">الجزء الثاني</Ar>
+          <Trophy size={190} />
+          <h1 className="nj-title nj-small">La cérémonie des Nejma</h1>
+          <Ar d={d} className="nj-ar-title">حفل النجمة</Ar>
+          <p className="nj-awards">Place aux avant-premières : chaque studio monte sur scène</p>
+          <Ar d={d} className="nj-ar-awards">حان وقت العروض الأولى: كل استوديو يصعد إلى المنصّة</Ar>
+        </div>
       </div>
     )
   else
@@ -323,6 +381,7 @@ export function Slide({ id, d }: { id: string; d: ContestScreenData }) {
         <div className="nj-center">
           <div className="nj-clap">🎬</div>
           <h1 className="nj-title nj-small">Silence… on tourne !</h1>
+          <Ar d={d} className="nj-ar-title">هدوء… نبدأ التصوير!</Ar>
           <p className="nj-awards">{MISSION.map((m) => m[0].replace(/^L[ea’]\s?/, '')).join(' · ')}</p>
         </div>
       </div>
@@ -433,12 +492,14 @@ export function Wheel({ d }: { d: ContestScreenData }) {
       {target ? (
         <div className="nj-called">
           <div className="nj-called-sub">Sur scène</div>
+          <Ar d={d} className="nj-ar-called">على المنصّة</Ar>
           <div className="nj-called-name">{name(target)}</div>
         </div>
       ) : (
         !w.target && (
           <div className="nj-called nj-waiting">
             <div className="nj-called-sub">{d.presented.length === 0 ? 'Qui ouvre le bal ?' : remaining.length ? 'Studio suivant…' : 'Tous les studios sont passés 🎉'}</div>
+            <Ar d={d} className="nj-ar-called">{d.presented.length === 0 ? 'من يفتتح العرض؟' : remaining.length ? 'الاستوديو التالي…' : 'مرّت كل الاستوديوهات 🎉'}</Ar>
           </div>
         )
       )}
@@ -484,7 +545,10 @@ export function Stage({ d }: { d: ContestScreenData }) {
             style={{ transition: 'stroke-dashoffset 0.25s linear' }}
           />
         </svg>
-        <div className="nj-clock-text">{over ? 'Coupez !' : fmt(left)}</div>
+        <div className="nj-clock-text">
+          {over ? 'Coupez !' : fmt(left)}
+          {over && <Ar d={d} className="nj-ar-over">انتهى الوقت!</Ar>}
+        </div>
       </div>
       {!t.endsAt && !over && left < t.duration && <div className="nj-paused">⏸ Pause</div>}
       <Logo src={d.logo} />
